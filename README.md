@@ -4,7 +4,8 @@ Pédaler dans Manhattan avec un vrai vélo d'intérieur. WattHattan est une exte
 
 - Tes watts font avancer le vélo, selon ton poids et la pente.
 - Les côtes du jeu durcissent le pédalage.
-- Les boutons et les freins du Wahoo Kickr Bike Shift commandent le jeu.
+- Les boutons et les freins du Wahoo Kickr Bike Shift commandent le jeu. Des manettes Zwift Play aussi.
+- Des pédales de puissance Bluetooth peuvent donner les watts à la place du vélo.
 - L'écran affiche puissance, cadence, cardio, vitesse, distance, dénivelé, durée, pente et braquet.
 - Une carte de New York peut s'afficher sur un second écran.
 - Chaque sortie peut être enregistrée dans un fichier FIT, à déposer sur Strava.
@@ -43,6 +44,23 @@ La fréquence cardiaque s'affiche en haut à gauche et s'ajoute au fichier FIT. 
 
 Le capteur doit suivre le profil Bluetooth standard (service `180D`). Un capteur seulement ANT+ ne marche pas.
 
+## Pédales de puissance
+
+1. Donner quelques tours de pédale pour réveiller les pédales. Fermer l'application Favero.
+2. Dans **⚙**, cliquer sur **Puissance** et choisir la pédale.
+
+Les watts et la cadence des pédales remplacent alors ceux du vélo, à l'écran comme dans le fichier FIT. Si les pédales se taisent plus de 4 secondes, le vélo reprend le relais. Le Kickr reste utile pour les côtes, le braquet et les boutons, mais les pédales suffisent pour rouler.
+
+Avec des Favero Assioma, une seule pédale peut apparaître dans la liste, la gauche sur la paire essayée. Le calibrage se fait dans l'application Favero.
+
+## Manettes Zwift Play
+
+1. Appuyer sur un bouton de chaque manette pour la réveiller. Fermer Zwift et Zwift Companion.
+2. Dans **⚙**, cliquer sur **Zwift Play** et choisir une manette.
+3. Recommencer pour la seconde : les deux portent le même nom.
+
+Le menu indique le nombre de manettes reliées. Pour les pédales comme pour les manettes, la reprise est automatique après une coupure. Après un rechargement de la page, il faut les choisir encore.
+
 ## Carte sur le second écran
 
 Cliquer sur **Carte**. La première fois, Chrome demande l'autorisation de gérer les fenêtres : l'accepter, puis cliquer encore sur **Carte** si rien ne s'ouvre. La carte se place sur l'écran où le jeu n'est pas.
@@ -67,6 +85,17 @@ La sortie en cours est gardée si la page se recharge. Après 6 h sans rouler, e
 | Avant droit | Saut | Changement de vue |
 | Avant gauche | Sonnette | Plan de la ville, puis retour |
 | Freins | Freiner | Freiner plus fort |
+
+| Zwift Play | Manette gauche | Manette droite |
+|---|---|---|
+| Palette vers l'extérieur | Tourner à gauche, selon la course | Tourner à droite, selon la course |
+| Palette vers l'intérieur | Freiner, selon la course | Freiner, selon la course |
+| Croix gauche et droite | Tourner | |
+| Croix haut, ou Y | Changement de vue | Changement de vue |
+| Croix bas, ou B | Plan de la ville | Plan de la ville |
+| A | | Saut |
+| Z | | Sonnette |
+| Bouton de côté | Sonnette | Saut |
 
 Le clavier reste actif : `E` pour garer ou prendre un vélo, `Q`/`D` pour tourner et `S` pour freiner sur un clavier AZERTY. Une manette standard est aussi prise en compte (non testé).
 
@@ -99,7 +128,9 @@ Après une modification des fichiers, fermer puis rouvrir WattHattan.
 |---|---|
 | `extension/watthattan.js` | Home trainer, boutons, braquet, vitesse et menu |
 | `extension/hud.js` | Affichage pendant la sortie et bouton ⚙ |
-| `extension/heart.js` | Capteur cardiaque Bluetooth |
+| `extension/heart.js`, `extension/power.js` | Capteurs Bluetooth de cardio et de puissance |
+| `extension/controllers.js` | Manettes Zwift Play |
+| `extension/link.js` | Connexion et reprise des accessoires |
 | `extension/map.js` | Carte du second écran |
 | `extension/ride.js`, `extension/fit.js` | Enregistrement de la sortie et fichier FIT |
 | `extension/geo.js` | Position du jeu vers latitude et longitude |
@@ -107,5 +138,6 @@ Après une modification des fichiers, fermer puis rouvrir WattHattan.
 | `tools/kickr_ble.py`, `tools/kickr_wifi.py` | Écoute du Kickr depuis Linux |
 | `test/` | Tests dans la page du jeu, et outils pour un Chrome isolé sous Windows |
 | [docs/kickr-bike-shift.md](docs/kickr-bike-shift.md) | Protocole et boutons du vélo |
+| [docs/accessoires.md](docs/accessoires.md) | Protocole des pédales et des Zwift Play |
 | [docs/bike-around-nyc.md](docs/bike-around-nyc.md) | Fonctionnement du jeu utile à l'extension |
 | [AGENTS.md](AGENTS.md) | Consignes de développement et état du projet |

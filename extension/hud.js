@@ -36,7 +36,8 @@
     const middle = add(live, 'div', `position:absolute;top:.8em;left:50%;transform:translateX(-50%);display:flex;gap:.9em;align-items:flex-end;${PANEL}`);
     const speed = value(middle, 'km/h', 2.8, true), distance = value(middle, 'km', 1.8, true), climb = value(middle, 'm D+', 1.8, true), time = value(middle, 'durée', 1.8, true);
 
-    const right = add(live, 'div', `position:absolute;top:.8em;right:4em;min-width:8em;text-align:right;${PANEL}`);
+    // En haut à droite, le jeu place « Pause » (de 20 à 53 px) : rester dessous.
+    const right = add(live, 'div', `position:absolute;top:60px;right:4em;min-width:8em;text-align:right;${PANEL}`);
     const slope = value(right, '%', 2.4);
     const gearBox = add(right, 'div', 'border-top:1px solid #fff3;margin-top:.2em;padding-top:.3em');
     const gear = add(gearBox, 'div', 'font-size:2em'), bars = add(gearBox, 'div', 'display:flex;gap:.16em;align-items:flex-end;justify-content:flex-end;height:1.7em;margin:.2em 0'), detail = add(gearBox, 'div', 'font-size:.75em;color:#b9c2cf');
@@ -53,7 +54,7 @@
       for (let i = 1; i <= g.rears; i++) bar(i === g.rear, 100 - (65 * (i - 1)) / Math.max(1, g.rears - 1), 0);          // grand puis petit pignon
     };
 
-    const menu = add(box, 'button', 'position:absolute;top:.45em;right:.45em;width:1.6em;height:1.6em;padding:0;border:0;border-radius:50%;background:#10141cb8;color:#fff;font-size:1.7em;line-height:1;cursor:pointer;pointer-events:auto', '⚙');
+    const menu = add(box, 'button', 'position:absolute;top:60px;right:.45em;width:1.6em;height:1.6em;padding:0;border:0;border-radius:50%;background:#10141cb8;color:#fff;font-size:1.7em;line-height:1;cursor:pointer;pointer-events:auto', '⚙');
     menu.type = 'button'; menu.title = 'Réglages'; menu.setAttribute('aria-label', 'Réglages');
     menu.onclick = () => { W.menu.toggle(); menu.blur(); };
     for (const type of ['pointerdown', 'pointerup', 'click', 'keydown', 'keyup']) menu.addEventListener(type, (e) => e.stopPropagation());

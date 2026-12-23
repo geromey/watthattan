@@ -10,10 +10,12 @@
     6: 'frein droit', 7: 'arrière droit', 8: 'avant droit', 11: 'intérieur droit',
   };
   // Affectation : numéros des boutons du vélo pour chaque action du jeu.
-  const BRAKE = [0, 6], LEFT = [5, 2], RIGHT = [11, 7];
+  const BRAKE = [0, 6], LEFT = [5, 2, 'L.gauche'], RIGHT = [11, 7, 'L.droite'];
   // Boutons avant : appui court ou long -> bouton de manette du jeu (0 saut, 3 vue, 13 sonnette) ou touche.
   // Le plan passe par le clavier : en ville, le jeu ne l'ouvre pas avec une manette.
   const TAPS = { 1: { short: 13, long: 'KeyM' }, 8: { short: 0, long: 3 } };
+  // Zwift Play : action dès l'appui. Les palettes et la croix gauche-droite sont traitées à part.
+  const PLAY = { 'R.A': 0, 'R.côté': 0, 'R.Y': 3, 'L.haut': 3, 'R.Z': 13, 'L.côté': 13, 'R.B': 'KeyM', 'L.bas': 'KeyM' };
   const LONG = 600, PULSE = 150; // ms
   const G = 9.81, CRR = 0.005, AIR = 0.24; // AIR = 0,5 x 1,2 kg/m3 x CdA de 0,4 m2
   const BIKE_KG = 10, GAME_TOP = 11.18; // vitesse du jeu (m/s) gâchette à fond, sur le plat
@@ -24,6 +26,7 @@
   const save = () => { try { localStorage.setItem('watthattan', JSON.stringify(settings)); } catch {} };
 
   const s = { mode: 'off', watts: 0, cadence: 0, dataAt: 0, speed: 0, slope: 0, trigger: 0, sentGrade: null, gear: null, message: 'Non connecté' };
+  const bike = { watts: 0, cadence: 0 }; // dernières valeurs du home trainer
   let control = null;
   const held = new Map(); // bouton -> heure de l'appui
   const longDone = new Set(), pulses = new Map(); // appuis longs déjà traités ; bouton de manette -> fin de l'impulsion
@@ -124,7 +127,8 @@
       const device = await navigator.bluetooth.requestDevice({ filters: [{ services: [FTMS] }, { namePrefix: 'KICKR' }], optionalServices: [FTMS, WAHOO] });
       device.addEventListener('gattserverdisconnected', () => {
         control = null;
-        held.clear(); longDone.clear(); pulses.clear();
+        for (const bit of held.keys()) if (typeof bit === 'number') held.delete(bit); // garder les boutons des manettes
+        longDone.clear(); pulses.clear(); bike.watts = bike.cadence = 0;
         Object.assign(s, { mode: 'off', watts: 0, cadence: 0, gear: null, message: 'Connexion perdue' });
         W.menu.show(true);
       }, { once: true });
@@ -132,7 +136,8 @@
       const service = await server.getPrimaryService(FTMS);
       const data = await service.getCharacteristic(BIKE_DATA);
       data.addEventListener('characteristicvaluechanged', ({ target }) => {
-        Object.assign(s, parseBikeData(target.value), { dataAt: performance.now() });
+        Object.assign(bike, parseBikeData(target.value));
+        s.dataAt = performance.now();
       });
       await data.startNotifications();
       Object.assign(s, { mode: 'trainer', watts: 0, message: device.name || 'Home trainer' });
@@ -171,20 +176,24 @@
     }
   }
 
+  W.press = (id) => { held.set(id, performance.now()); if (id in PLAY) act(PLAY[id]); };
+  W.release = (id) => held.delete(id);
+  const pedalling = () => s.mode !== 'off' || W.power.connected; // un capteur de puissance seul suffit pour rouler
+
   // --- Manette simulée, fusionnée avec une vraie manette si elle existe ---
   const realPads = navigator.getGamepads.bind(navigator);
   navigator.getGamepads = () => {
     const pads = [...realPads()];
-    if (s.mode === 'off') return pads;
+    if (!pedalling() && !W.controllers.count) return pads;
     const real = pads.find((p) => p?.connected && p.mapping === 'standard');
     const buttons = Array.from({ length: 17 }, (_, i) => real?.buttons[i] ?? { pressed: false, touched: false, value: 0 });
-    buttons[7] = { pressed: s.trigger > 0, touched: s.trigger > 0, value: s.trigger };
-    const brake = Math.max(buttons[6].value, ramp(BRAKE, 0.2, 0.6));
+    const pedal = Math.max(buttons[7].value, s.trigger), brake = Math.max(buttons[6].value, ramp(BRAKE, 0.2, 0.6), W.controllers.brake);
+    buttons[7] = { pressed: pedal > 0, touched: pedal > 0, value: pedal };
     buttons[6] = { pressed: brake > 0, touched: brake > 0, value: brake };
     longPresses();
     for (const [index, end] of pulses) if (performance.now() < end) buttons[index] = { pressed: true, touched: true, value: 1 };
     const axes = real ? [...real.axes] : [0, 0, 0, 0];
-    axes[0] = Math.max(-1, Math.min(1, axes[0] + ramp(RIGHT, 0.4, 0.5) - ramp(LEFT, 0.4, 0.5)));
+    axes[0] = Math.max(-1, Math.min(1, axes[0] + W.controllers.steer + ramp(RIGHT, 0.4, 0.5) - ramp(LEFT, 0.4, 0.5)));
     return [{ id: 'WattHattan', index: 0, connected: true, mapping: 'standard', timestamp: performance.now(), axes, buttons }];
   };
 
@@ -196,12 +205,16 @@
     last = now;
     const ctx = window.__fw?.ctx, rider = ctx?.rider;
     if (s.mode === 'sim') s.watts = settings.simWatts;
-    if (s.mode === 'trainer' && now - s.dataAt > 3000) s.watts = s.cadence = 0;
+    else { // les pédales passent avant le vélo ; si elles se taisent, le vélo prend le relais
+      const silent = s.mode === 'off' || now - s.dataAt > 3000;
+      const source = W.power.fresh ? W.power : silent ? { watts: 0, cadence: 0 } : bike;
+      s.watts = source.watts; s.cadence = source.cadence;
+    }
     if (rider?.state === 'riding') {
       W.map.moveTo(rider.at.x, rider.at.z, rider.yaw);
-      if (s.mode === 'trainer' && !ctx.clock.paused) W.ride.record(dt, rider.at, rider.speed, s.watts, s.cadence, W.heart.bpm);
+      if (s.mode !== 'sim' && pedalling() && !ctx.clock.paused) W.ride.record(dt, rider.at, rider.speed, s.watts, s.cadence, W.heart.bpm);
     }
-    if (s.mode === 'off' || rider?.state !== 'riding' || ctx.clock.paused) {
+    if (!pedalling() || rider?.state !== 'riding' || ctx.clock.paused) {
       s.trigger = 0; s.slope = 0; s.speed = Math.max(0, rider?.speed || 0);
       return;
     }
@@ -228,7 +241,7 @@
   function panel() {
     const box = document.createElement('div');
     box.id = 'watthattan';
-    box.style.cssText = 'position:fixed;top:calc(clamp(13px,1.05vw,34px)*11);right:14px;z-index:2147483647;width:17em;padding:.8em 1em;border-radius:.7em;background:#10141ceb;color:#fff;font:clamp(13px,.8vw,26px)/1.5 system-ui,sans-serif';
+    box.style.cssText = 'position:fixed;top:calc(60px + clamp(13px,1.05vw,34px)*10.3);right:14px;z-index:2147483647;width:17em;padding:.8em 1em;border-radius:.7em;background:#10141ceb;color:#fff;font:clamp(13px,.8vw,26px)/1.5 system-ui,sans-serif';
     const add = (tag, props, parent = box) => parent.appendChild(Object.assign(document.createElement(tag), props));
     add('div', { textContent: 'WattHattan' }).style.cssText = 'font-size:1.2em;font-weight:600';
     const status = add('div', {});
@@ -246,6 +259,8 @@
     });
     let note = '';
     const heart = button('Cardio', async () => { note = await W.heart.connect(); });
+    const power = button('Puissance', async () => { note = await W.power.connect(); });
+    const play = button('Zwift Play', async () => { note = await W.controllers.connect(); });
     button('Carte', async () => { note = await W.map.open(); });
     const finish = button('Terminer la sortie', () => { W.ride.finish(); download(); note = 'Fichier FIT dans Téléchargements'; });
     const again = button('Dernier FIT', download);
@@ -280,14 +295,17 @@
     document.body.append(box);
     setInterval(() => {
       const rider = window.__fw?.ctx?.rider;
-      if (!rolled && s.mode !== 'off' && s.watts > 0 && rider?.speed > 1) { rolled = true; open = false; }
+      if (!rolled && pedalling() && s.watts > 0 && rider?.speed > 1) { rolled = true; open = false; }
       box.style.display = open ? '' : 'none';
       for (const check of parts) check();
-      status.textContent = (rider ? s.message : 'Jeu en cours de chargement…') + [...held.keys()].map((bit) => ` · ${NAMES[bit] ?? `bouton ${bit}`}`).join('');
+      status.textContent = (rider ? s.message : 'Jeu en cours de chargement…') + [...held.keys()].map((bit) => ` · ${NAMES[bit] ?? bit}`).join('');
+      for (const [label, device] of [['Cardio', W.heart], ['Puissance', W.power], ['Zwift Play', W.controllers]]) if (device.name) status.textContent += `\n${label} : ${device.name}`;
       if (note) status.textContent += `\n${note}`;
       finish.style.display = W.ride.duration > 1 ? '' : 'none';
       again.style.display = W.ride.hasLast ? '' : 'none';
       heart.style.display = W.heart.connected ? 'none' : '';
+      power.style.display = W.power.connected ? 'none' : '';
+      play.style.display = W.controllers.count > 1 ? 'none' : '';
       link.style.display = s.mode === 'trainer' ? 'none' : '';
       sim.style.display = s.mode === 'trainer' ? 'none' : '';
       sim.textContent = s.mode === 'sim' ? 'Arrêter' : 'Simuler';

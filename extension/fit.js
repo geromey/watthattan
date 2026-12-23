@@ -13,11 +13,11 @@
   const MESSAGES = {
     file: [0, [0, 'enum', 'type'], [1, 'u16', 'manufacturer'], [2, 'u16', 'product'], [4, 'u32', 'created']],
     event: [21, [253, 'u32', 'time'], [0, 'enum', 'event'], [1, 'enum', 'type']],
-    record: [20, [253, 'u32', 'time'], [0, 's32', 'lat'], [1, 's32', 'lon'], [2, 'u16', 'altitude'], [5, 'u32', 'distance'], [6, 'u16', 'speed'], [7, 'u16', 'power'], [4, 'u8', 'cadence']],
+    record: [20, [253, 'u32', 'time'], [0, 's32', 'lat'], [1, 's32', 'lon'], [2, 'u16', 'altitude'], [5, 'u32', 'distance'], [6, 'u16', 'speed'], [7, 'u16', 'power'], [4, 'u8', 'cadence'], [3, 'u8', 'heart']],
     lap: [19, [253, 'u32', 'time'], [0, 'enum', 'event'], [1, 'enum', 'type'], [2, 'u32', 'start'], [3, 's32', 'lat'], [4, 's32', 'lon'], [7, 'u32', 'elapsed'], [8, 'u32', 'timer'], [9, 'u32', 'distance'],
-      [13, 'u16', 'avgSpeed'], [14, 'u16', 'maxSpeed'], [17, 'u8', 'avgCadence'], [19, 'u16', 'avgPower'], [20, 'u16', 'maxPower'], [21, 'u16', 'ascent'], [22, 'u16', 'descent'], [24, 'enum', 'trigger'], [25, 'enum', 'sport'], [39, 'enum', 'subSport']],
+      [13, 'u16', 'avgSpeed'], [14, 'u16', 'maxSpeed'], [15, 'u8', 'avgHeart'], [16, 'u8', 'maxHeart'], [17, 'u8', 'avgCadence'], [19, 'u16', 'avgPower'], [20, 'u16', 'maxPower'], [21, 'u16', 'ascent'], [22, 'u16', 'descent'], [24, 'enum', 'trigger'], [25, 'enum', 'sport'], [39, 'enum', 'subSport']],
     session: [18, [253, 'u32', 'time'], [0, 'enum', 'event'], [1, 'enum', 'type'], [2, 'u32', 'start'], [3, 's32', 'lat'], [4, 's32', 'lon'], [5, 'enum', 'sport'], [6, 'enum', 'subSport'], [7, 'u32', 'elapsed'], [8, 'u32', 'timer'], [9, 'u32', 'distance'],
-      [14, 'u16', 'avgSpeed'], [15, 'u16', 'maxSpeed'], [18, 'u8', 'avgCadence'], [20, 'u16', 'avgPower'], [21, 'u16', 'maxPower'], [22, 'u16', 'ascent'], [23, 'u16', 'descent'], [25, 'u16', 'firstLap'], [26, 'u16', 'laps'], [28, 'enum', 'trigger']],
+      [14, 'u16', 'avgSpeed'], [15, 'u16', 'maxSpeed'], [16, 'u8', 'avgHeart'], [17, 'u8', 'maxHeart'], [18, 'u8', 'avgCadence'], [20, 'u16', 'avgPower'], [21, 'u16', 'maxPower'], [22, 'u16', 'ascent'], [23, 'u16', 'descent'], [25, 'u16', 'firstLap'], [26, 'u16', 'laps'], [28, 'enum', 'trigger']],
     activity: [34, [253, 'u32', 'time'], [0, 'u32', 'timer'], [1, 'u16', 'sessions'], [2, 'enum', 'kind'], [3, 'enum', 'event'], [4, 'enum', 'type'], [5, 'u32', 'local']],
   };
   const NAMES = Object.keys(MESSAGES);
@@ -41,13 +41,13 @@
     return { ascent: Math.round(ascent), descent: Math.round(descent) };
   }
 
-  // points : { time (s, Unix), lat, lon (degrés), altitude, distance (m), speed (m/s), power (W), cadence (tr/min) }
+  // points : { time (s, Unix), lat, lon (degrés), altitude, distance (m), speed (m/s), power (W), cadence (tr/min), heart (bpm ou null) }
   // Un trou de plus de 2 s entre deux points devient une pause.
   function encodeFit(points) {
     const out = [], defined = new Set();
     const put = (type, value) => {
       const [, size, write, absent] = T[type], view = new DataView(new ArrayBuffer(size));
-      view[write](0, value === undefined ? absent : Math.round(value), true);
+      view[write](0, value == null ? absent : Math.round(value), true);
       out.push(...new Uint8Array(view.buffer));
     };
     const message = (name, values) => {
@@ -74,18 +74,20 @@
         timer(before.time, 1);
         timer(p.time, 0);
       }
-      message('record', { time: time(p.time), lat: degrees(p.lat), lon: degrees(p.lon), altitude: (p.altitude + 500) * 5, distance: p.distance * 100, speed: p.speed * 1000, power: p.power, cadence: Math.min(254, p.cadence) });
+      message('record', { time: time(p.time), lat: degrees(p.lat), lon: degrees(p.lon), altitude: (p.altitude + 500) * 5, distance: p.distance * 100, speed: p.speed * 1000, power: p.power, cadence: Math.min(254, p.cadence), heart: p.heart && Math.min(254, p.heart) });
     });
     timer(last.time, 4);
 
     const mean = (values) => (values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0);
     const most = (key) => points.reduce((max, p) => Math.max(max, p[key]), 0);
     const elapsed = last.time - first.time, moving = elapsed - paused;
+    const beats = points.map((p) => p.heart).filter((h) => h != null);
     const total = {
       time: time(last.time), type: 1, start: time(first.time), lat: degrees(first.lat), lon: degrees(first.lon), sport: CYCLING, subSport: VIRTUAL,
       elapsed: elapsed * 1000, timer: moving * 1000, distance: last.distance * 100,
       avgSpeed: moving ? (last.distance / moving) * 1000 : 0, maxSpeed: most('speed') * 1000,
       avgPower: mean(points.map((p) => p.power)), maxPower: most('power'),
+      avgHeart: beats.length ? Math.min(254, mean(beats)) : null, maxHeart: beats.length ? Math.min(254, most('heart')) : null,
       avgCadence: Math.min(254, mean(points.map((p) => p.cadence).filter((c) => c > 0))), ...climbs(points),
     };
     message('lap', { ...total, event: 9, trigger: 7 });

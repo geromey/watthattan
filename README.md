@@ -5,6 +5,7 @@ Pédaler dans Manhattan avec un vrai vélo d'intérieur. WattHattan est une exte
 - Tes watts font avancer le vélo, selon ton poids et la pente.
 - Les côtes du jeu durcissent le pédalage.
 - Les boutons et les freins du Wahoo Kickr Bike Shift commandent le jeu.
+- Un compteur affiche la vitesse et, avec un capteur Bluetooth, la fréquence cardiaque.
 - Une carte de New York peut s'afficher sur un second écran.
 - Chaque sortie peut être enregistrée dans un fichier FIT, à déposer sur Strava.
 
@@ -19,6 +20,15 @@ Projet personnel. Le jeu appartient à son auteur, Anmol Tukrel : il n'est ni co
 
 **Simuler** permet de rouler sans home trainer. **Côtes ressenties** règle la part de la pente envoyée au vélo : 100 % est la pente réelle du jeu.
 
+## Cardio
+
+1. Mettre la ceinture ou le brassard. Pour une montre, activer sa diffusion du cardio en Bluetooth.
+2. Cliquer sur **Cardio** et choisir le capteur.
+
+La fréquence cardiaque s'affiche à côté de la vitesse, en haut de l'écran, et s'ajoute au fichier FIT. Deux tirets signalent l'absence de mesure. Après une coupure, la reprise est automatique ; après un rechargement de la page, cliquer encore sur **Cardio**.
+
+Le capteur doit suivre le profil Bluetooth standard (service `180D`). Un capteur seulement ANT+ ne marche pas.
+
 ## Carte sur le second écran
 
 Cliquer sur **Carte**. La première fois, Chrome demande l'autorisation de gérer les fenêtres : l'accepter, puis cliquer encore sur **Carte** si rien ne s'ouvre. La carte se place sur l'écran où le jeu n'est pas.
@@ -31,7 +41,7 @@ Elle montre la position, la direction et le tracé du vélo, le nord en haut. La
 2. Cliquer sur **Terminer la sortie**. Le fichier `watthattan-….fit` arrive dans **Téléchargements**.
 3. Le déposer sur <https://www.strava.com/upload/select>.
 
-Le fichier contient le tracé, l'altitude, la distance, la vitesse, la puissance et la cadence. Il est marqué « cyclisme virtuel ». **Dernier FIT** recrée le fichier de la dernière sortie terminée.
+Le fichier contient le tracé, l'altitude, la distance, la vitesse, la puissance, la cadence et, si un capteur est connecté, la fréquence cardiaque. Il est marqué « cyclisme virtuel ». **Dernier FIT** recrée le fichier de la dernière sortie terminée.
 
 La sortie en cours est gardée si la page se recharge. Après 6 h sans rouler, elle est rangée à la prochaine ouverture et reste accessible par **Dernier FIT**.
 
@@ -74,6 +84,8 @@ Après une modification des fichiers, fermer puis rouvrir WattHattan.
 | Emplacement | Rôle |
 |---|---|
 | `extension/watthattan.js` | Home trainer, boutons, vitesse et panneau |
+| `extension/hud.js` | Compteur : vitesse et cardio |
+| `extension/heart.js` | Capteur cardiaque Bluetooth |
 | `extension/map.js` | Carte du second écran |
 | `extension/ride.js`, `extension/fit.js` | Enregistrement de la sortie et fichier FIT |
 | `extension/geo.js` | Position du jeu vers latitude et longitude |

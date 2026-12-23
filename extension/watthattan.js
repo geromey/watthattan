@@ -1,7 +1,7 @@
 // Relie un home trainer FTMS à Bike Around NYC : watts -> manette simulée, pente -> résistance.
 (() => {
   'use strict';
-  const W = window.__watthattan; // rempli par geo.js, fit.js, ride.js et map.js
+  const W = window.__watthattan; // rempli par les autres fichiers de l'extension
   const FTMS = 0x1826, BIKE_DATA = 0x2ad2, CONTROL = 0x2ad9;
   // Boutons du Kickr Bike Shift : canal propre à Wahoo, relevé sur le vélo le 23 décembre 2026.
   const WAHOO = 'a026ee0d-0a7d-4ab3-97fa-f1500f9feb8b', BUTTONS = 'a026e03c-0a7d-4ab3-97fa-f1500f9feb8b';
@@ -189,7 +189,7 @@
     if (s.mode === 'trainer' && now - s.dataAt > 3000) s.watts = s.cadence = 0;
     if (rider?.state === 'riding') {
       W.map.moveTo(rider.at.x, rider.at.z, rider.yaw);
-      if (s.mode === 'trainer' && !ctx.clock.paused) W.ride.record(dt, rider.at, rider.speed, s.watts, s.cadence);
+      if (s.mode === 'trainer' && !ctx.clock.paused) W.ride.record(dt, rider.at, rider.speed, s.watts, s.cadence, W.heart.bpm);
     }
     if (s.mode === 'off' || rider?.state !== 'riding' || ctx.clock.paused) {
       s.trigger = 0; s.slope = 0; s.speed = Math.max(0, rider?.speed || 0);
@@ -233,6 +233,7 @@
       Object.assign(s, { watts: 0, cadence: 0, message: s.mode === 'sim' ? 'Mode simulé' : 'Non connecté' });
     });
     let note = '';
+    const heart = button('Cardio', async () => { note = await W.heart.connect(); });
     button('Carte', async () => { note = await W.map.open(); });
     const ride = add('div', {});
     const finish = button('Terminer la sortie', () => { W.ride.finish(); download(); note = 'Fichier FIT dans Téléchargements'; });
@@ -255,13 +256,14 @@
     document.body.append(box);
     setInterval(() => {
       const rider = window.__fw?.ctx?.rider;
-      live.textContent = `${Math.round(s.watts)} W   ${Math.round(s.cadence)} tr/min\n${(Math.max(0, rider?.speed || 0) * 3.6).toFixed(1)} km/h   ${(s.slope * 100).toFixed(1)} %`;
+      live.textContent = `${Math.round(s.watts)} W   ${Math.round(s.cadence)} tr/min   ${(s.slope * 100).toFixed(1)} %`;
       status.textContent = (rider ? s.message : 'Jeu en cours de chargement…') + [...held.keys()].map((bit) => ` · ${NAMES[bit] ?? `bouton ${bit}`}`).join('');
       if (note) status.textContent += `\n${note}`;
       const minutes = Math.floor(W.ride.duration / 60);
       ride.textContent = W.ride.duration ? `Sortie : ${(W.ride.distance / 1000).toFixed(2)} km · ${minutes >= 60 ? `${Math.floor(minutes / 60)} h ` : ''}${minutes % 60} min` : '';
       finish.style.display = W.ride.duration > 1 ? '' : 'none';
       again.style.display = W.ride.hasLast ? '' : 'none';
+      heart.style.display = W.heart.connected ? 'none' : '';
       link.style.display = s.mode === 'trainer' ? 'none' : '';
       sim.style.display = s.mode === 'trainer' ? 'none' : '';
       sim.textContent = s.mode === 'sim' ? 'Arrêter' : 'Simuler';

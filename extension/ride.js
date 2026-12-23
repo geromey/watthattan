@@ -7,7 +7,7 @@
   const write = (key, points) => { try { localStorage.setItem(key, JSON.stringify(points)); } catch (error) { console.warn('WattHattan :', error.message); } };
   const CURRENT = 'watthattan-sortie', LAST = 'watthattan-derniere';
 
-  // Un point : [heure Unix (s), x, z, altitude, distance (m), vitesse (m/s), watts, cadence]
+  // Un point : [heure Unix (s), x, z, altitude, distance (m), vitesse (m/s), watts, cadence, cardio ou null]
   let points = read(CURRENT), distance = points.at(-1)?.[4] ?? 0, joules = 0, seconds = 0, savedAt = 0;
   const now = () => Math.floor(Date.now() / 1000), round = (v, k) => Math.round(v * k) / k;
 
@@ -20,12 +20,12 @@
 
   W.ride = {
     // À appeler à chaque image, seulement quand le vélo roule avec le home trainer.
-    record(dt, { x, y, z }, speed, watts, cadence) {
+    record(dt, { x, y, z }, speed, watts, cadence, heart = null) {
       if (!points.length && !(watts > 0)) return; // la sortie commence au premier coup de pédale
       distance += Math.max(0, speed) * dt; joules += watts * dt; seconds += dt;
       const time = now();
       if (time <= (points.at(-1)?.[0] ?? 0)) return;
-      points.push([time, round(x, 10), round(z, 10), round(y, 10), round(distance, 10), round(Math.max(0, speed), 100), Math.round(seconds ? joules / seconds : watts), Math.round(cadence)]);
+      points.push([time, round(x, 10), round(z, 10), round(y, 10), round(distance, 10), round(Math.max(0, speed), 100), Math.round(seconds ? joules / seconds : watts), Math.round(cadence), heart]);
       joules = seconds = 0;
       if (time - savedAt >= 15) { savedAt = time; write(CURRENT, points); }
     },
@@ -37,9 +37,9 @@
     finish() { archive(); },
     fit() { // fichier FIT de la dernière sortie terminée
       const last = read(LAST);
-      return W.encodeFit(last.map(([time, x, z, altitude, d, speed, power, cadence]) => {
+      return W.encodeFit(last.map(([time, x, z, altitude, d, speed, power, cadence, heart]) => {
         const [lat, lon] = W.toLatLon(x, z);
-        return { time, lat, lon, altitude, distance: d, speed, power, cadence };
+        return { time, lat, lon, altitude, distance: d, speed, power, cadence, heart };
       }));
     },
     get fileName() {

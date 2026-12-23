@@ -7,7 +7,11 @@ global.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) =>
 global.addEventListener = () => {};
 Date.now = () => clock;
 const load = (...files) => files.forEach((f) => (0, eval)(fs.readFileSync(path.join(__dirname, '../extension', f), 'utf8')));
-load('geo.js', 'fit.js', 'ride.js');
+load('geo.js', 'fit.js', 'ride.js', 'heart.js');
+
+// Cardio : 8 bits, 16 bits, contact perdu, valeur nulle
+const heart = (...bytes) => __watthattan.heart.parseHeartRate(new DataView(new Uint8Array(bytes).buffer));
+assert.deepEqual([heart(0x06, 142), heart(0x10, 71, 0, 4), heart(0x01, 0x2c, 1), heart(0x04, 90), heart(0, 0)], [142, 71, 300, null, null]);
 
 // Points de référence calculés avec pyproj (EPSG:32618), en mètres du jeu
 for (const [lat, lon, x, z] of [[40.7233, -74.0003, 0, 0], [40.7579, -73.9855, 1205.5338, -3855.1804], [40.70212, -74.01725, -1405.1916, 2367.2743], [40.8489, -73.94, 4924.0765, -14002.3525]]) {
@@ -15,10 +19,10 @@ for (const [lat, lon, x, z] of [[40.7233, -74.0003, 0, 0], [40.7579, -73.9855, 1
   assert(Math.abs(a - lat) < 2e-8 && Math.abs(b - lon) < 2e-8, `${a}, ${b} au lieu de ${lat}, ${lon}`);
 }
 
-const roll = (seconds, watts, from = 0) => { for (let i = 0; i < seconds * 10; i++) { clock += 100; const s = from + i / 10; __watthattan.ride.record(0.1, { x: 5 * s, y: 10 + 5 * Math.sin(s / 60), z: 0 }, 5, watts, watts ? 85 : 0); } };
+const roll = (seconds, watts, from = 0, bpm = null) => { for (let i = 0; i < seconds * 10; i++) { clock += 100; const s = from + i / 10; __watthattan.ride.record(0.1, { x: 5 * s, y: 10 + 5 * Math.sin(s / 60), z: 0 }, 5, watts, watts ? 85 : 0, bpm); } };
 let { ride } = __watthattan;
 roll(5, 0); assert.equal(ride.points.length, 0, 'rien avant le premier coup de pédale');
-roll(120, 200); clock += 60_000; roll(60, 100, 120);
+roll(120, 200); clock += 60_000; roll(60, 100, 120, 150);
 assert(Math.abs(ride.distance - 900) < 1); assert(Math.abs(ride.duration - 180) <= 2, `${ride.duration} s`); // les deux bouts de chaque période comptent
 ride.save(); load('ride.js'); ({ ride } = __watthattan);
 assert(Math.abs(ride.distance - 900) < 1, 'sortie gardée après un rechargement');

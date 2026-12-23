@@ -5,6 +5,7 @@
   while (!window.__fw?.shown && performance.now() - t0 < 30000) await wait(300);
   const rd = window.__fw.ctx.rider, box = document.getElementById('watthattan');
   const btn = (t) => [...box.querySelectorAll('button')].find((b) => b.textContent === t);
+  const start = { x: rd.at.x, z: rd.at.z, yaw: rd.yaw }; // rue libre, pour les essais de frein
   const kmh = () => +(rd.speed * 3.6).toFixed(1);
   // simulation
   K.settings.simWatts = 200; btn('Simuler').click(); await wait(9000);
@@ -13,8 +14,8 @@
   // faux FTMS : drapeaux 0x0044 = vitesse, cadence, puissance
   let watts = 250; const writes = [];
   class Char extends EventTarget { emit(bytes) { this.value = new DataView(new Uint8Array(bytes).buffer); this.dispatchEvent(new Event('characteristicvaluechanged')); } async startNotifications() { return this; } async writeValueWithResponse(d) { const b = [...new Uint8Array(d.buffer)]; writes.push(b); setTimeout(() => this.emit([0x80, b[0], 1]), 20); } }
-  const data = new Char(), ctl = new Char(), keys = new Char(), dev = new EventTarget(); dev.name = 'KICKR TEST';
-  dev.gatt = { connect: async () => ({ getPrimaryService: async () => ({ getCharacteristic: async (id) => (id === 0x2ad2 ? data : id === 0x2ad9 ? ctl : keys) }) }) };
+  const data = new Char(), ctl = new Char(), keys = new Char(), gears = new Char(), dev = new EventTarget(); dev.name = 'KICKR TEST';
+  dev.gatt = { connect: async () => ({ getPrimaryService: async () => ({ getCharacteristic: async (id) => (id === 0x2ad2 ? data : id === 0x2ad9 ? ctl : /^a026e03a/.test(id) ? gears : keys) }) }) };
   Object.defineProperty(navigator, 'bluetooth', { configurable: true, value: { requestDevice: async () => dev } });
   const beat = setInterval(() => data.emit([0x44, 0, 0, 0, 170, 0, watts & 255, watts >> 8]), 250);
   btn('Connecter').click(); await wait(800);
@@ -32,7 +33,7 @@
   const FL = 2, FR = 0x100; await wait(500);
   out.appuis = { sautCourt: await press(FR, 150), vueLong: await press(FR, 800), vueRetour: await press(FR, 800), sonnetteCourt: await press(FL, 150) };
   out.ok.saut = out.appuis.sautCourt.includes('hop'); out.ok.vue = out.appuis.vueLong.includes('view') && !out.appuis.vueLong.includes('hop'); out.ok.sonnette = out.appuis.sonnetteCourt.includes('bell');
-  for (const [n, id] of [['freinGauche', 1], ['freinDroit', 0x40]]) { await wait(2500); const v = kmh(); keys.emit([id, 0, 0x81]); await wait(900); const w = kmh(); keys.emit([id, 0, 0x01]); out[n] = [v, w]; out.ok[n] = v > 5 && w < v * 0.6 && pad().buttons[6].value === 0; }
+  for (const [n, id] of [['freinGauche', 1], ['freinDroit', 0x40]]) { window.__fw.ctx.bus.send('jump', { ...start }); await wait(4000); const v = kmh(); keys.emit([id, 0, 0x81]); await wait(900); const w = kmh(); keys.emit([id, 0, 0x01]); out[n] = [v, w]; out.ok[n] = v > 5 && w < v * 0.6 && pad().buttons[6].value === 0; }
   keys.emit([0xff, 0x0f, 0x81, 1, 1, 0, 0, 3, 1, 1, 1, 0, 0, 0x83]); out.ok.etatComplet = pad().buttons[6].value > 0 && pad().axes[0] > 0; keys.emit([0xff, 0x0f, 1, 1, 1, 0, 0, 3, 1, 1, 1, 0, 0, 3]);
   window.__fw.ctx.bus.send('jump', { x: 2200.21, z: -8470.72, yaw: 2.07 }); await wait(9000);
   const grades = writes.filter((b) => b[0] === 0x11).map((b) => new DataView(new Uint8Array(b).buffer).getInt16(3, true) / 100);

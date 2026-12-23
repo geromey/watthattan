@@ -41,9 +41,24 @@ Trame : masque de 16 bits petit-boutiste, puis un octet par bouton désigné. Bi
 | 8 | `00 01` | Dessus, avant droit |
 | 11 | `00 08` | Intérieur droit |
 
-Les bits 3, 4, 9 et 10 n'ont pas été vus. Il peut s'agir des manettes de vitesses, non actionnées pendant le relevé.
+Les bits 3, 4, 9 et 10 n'ont pas été identifiés un par un. Les compteurs des bits 3 et 9 ont augmenté après des changements de vitesse : ce sont sans doute des manettes de vitesses.
 
 Les freins envoient aussi une valeur sur `a026e03a` (`02 00 5a 05` à gauche, `02 00 e3 01` à droite), une seule fois par appui. Sa signification est inconnue. L'extension traite donc le frein en tout ou rien et augmente elle-même le freinage.
+
+## Braquet
+
+Même service, caractéristique `a026e03a`, en notification. Le premier octet indique le contenu ; le bit 0 annonce le braquet :
+
+| Octet | Contenu |
+|---|---|
+| 2 | Plateau, depuis 0, du plus facile au plus dur |
+| 3 | Pignon, depuis 0, du plus facile au plus dur |
+| 4 | Nombre de plateaux |
+| 5 | Nombre de pignons |
+
+L'abonnement donne aussitôt l'état : `07 00 01 02 02 0d 00…` = grand plateau sur 2, troisième pignon sur 13. Le braquet le plus dur donne `07 00 01 0c 02 0d…`. Un changement envoie `01 00` suivi des mêmes quatre octets, d'après [kickr_bluetooth](https://github.com/StephenDone/kickr_bluetooth) ; cette trame courte n'a pas été relevée ici.
+
+Le nombre de dents n'est pas transmis sur ce canal. `a026e039` sert à écrire la configuration : ne pas y écrire sans en connaître le format.
 
 ## Écouter depuis Linux
 

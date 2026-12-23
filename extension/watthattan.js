@@ -4,7 +4,7 @@
   const W = window.__watthattan; // rempli par les autres fichiers de l'extension
   const FTMS = 0x1826, BIKE_DATA = 0x2ad2, CONTROL = 0x2ad9;
   // Boutons du Kickr Bike Shift : canal propre à Wahoo, relevé sur le vélo le 23 décembre 2026.
-  const WAHOO = 'a026ee0d-0a7d-4ab3-97fa-f1500f9feb8b', BUTTONS = 'a026e03c-0a7d-4ab3-97fa-f1500f9feb8b';
+  const WAHOO = 'a026ee0d-0a7d-4ab3-97fa-f1500f9feb8b', BUTTONS = 'a026e03c-0a7d-4ab3-97fa-f1500f9feb8b', GEARS = 'a026e03a-0a7d-4ab3-97fa-f1500f9feb8b';
   const NAMES = {
     0: 'frein gauche', 1: 'avant gauche', 2: 'arrière gauche', 5: 'intérieur gauche',
     6: 'frein droit', 7: 'arrière droit', 8: 'avant droit', 11: 'intérieur droit',
@@ -19,11 +19,11 @@
   const BIKE_KG = 10, GAME_TOP = 11.18; // vitesse du jeu (m/s) gâchette à fond, sur le plat
   const MAX_LEAD = 2.5; // avance maximale (m/s) du calcul sur le jeu, par exemple contre un mur
 
-  const settings = { weight: 75, climb: 100, simWatts: 150 };
+  const settings = { weight: 75, climb: 100, simWatts: 150, rings: '', cogs: '' };
   try { Object.assign(settings, JSON.parse(localStorage.getItem('watthattan') || '{}')); } catch {}
   const save = () => { try { localStorage.setItem('watthattan', JSON.stringify(settings)); } catch {} };
 
-  const s = { mode: 'off', watts: 0, cadence: 0, dataAt: 0, speed: 0, slope: 0, trigger: 0, sentGrade: null, message: 'Non connecté' };
+  const s = { mode: 'off', watts: 0, cadence: 0, dataAt: 0, speed: 0, slope: 0, trigger: 0, sentGrade: null, gear: null, message: 'Non connecté' };
   let control = null;
   const held = new Map(); // bouton -> heure de l'appui
   const longDone = new Set(), pulses = new Map(); // appuis longs déjà traités ; bouton de manette -> fin de l'impulsion
@@ -74,6 +74,13 @@
     }
   }
 
+  // Braquet : si le bit 0 du masque est à 1, suivent plateau et pignon (depuis 0, du plus facile au plus dur), puis leurs nombres.
+  function readGear(view) {
+    if (!(view.getUint8(0) & 1) || view.byteLength < 6) return;
+    const [front, rear, fronts, rears] = [2, 3, 4, 5].map((i) => view.getUint8(i));
+    if (front < fronts && rear < rears) s.gear = { front: front + 1, fronts, rear: rear + 1, rears };
+  }
+
   // Les boutons sont en tout ou rien : l'action monte progressivement tant qu'on appuie.
   const ramp = (bits, from, seconds) => {
     const since = Math.min(...bits.map((bit) => held.get(bit) ?? Infinity)); // le premier bouton appuyé compte
@@ -118,7 +125,8 @@
       device.addEventListener('gattserverdisconnected', () => {
         control = null;
         held.clear(); longDone.clear(); pulses.clear();
-        Object.assign(s, { mode: 'off', watts: 0, cadence: 0, message: 'Connexion perdue' });
+        Object.assign(s, { mode: 'off', watts: 0, cadence: 0, gear: null, message: 'Connexion perdue' });
+        W.menu.show(true);
       }, { once: true });
       const server = await device.gatt.connect();
       const service = await server.getPrimaryService(FTMS);
@@ -139,12 +147,14 @@
         control = null;
         s.message += ` — sans résistance : ${error.message}`;
       }
-      try {
-        const buttons = await (await server.getPrimaryService(WAHOO)).getCharacteristic(BUTTONS);
-        buttons.addEventListener('characteristicvaluechanged', ({ target }) => readButtons(target.value));
-        await buttons.startNotifications();
-      } catch {
-        s.message += ' — sans boutons';
+      for (const [id, read, name] of [[BUTTONS, readButtons, 'boutons'], [GEARS, readGear, 'braquet']]) {
+        try {
+          const channel = await (await server.getPrimaryService(WAHOO)).getCharacteristic(id);
+          channel.addEventListener('characteristicvaluechanged', ({ target }) => read(target.value));
+          await channel.startNotifications();
+        } catch {
+          s.message += ` — sans ${name}`;
+        }
       }
     } catch (error) {
       s.message = error.name === 'NotFoundError' ? 'Aucun appareil choisi' : `Échec : ${error.message}`;
@@ -212,18 +222,20 @@
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
 
-  // --- Panneau ---
+  // --- Menu des réglages : ouvert au départ, il se ferme quand on commence à rouler ---
+  let open = true, rolled = false;
+  W.menu = { show: (value) => { open = value; if (value) rolled = false; }, toggle: () => { open = !open; rolled = true; } };
   function panel() {
     const box = document.createElement('div');
     box.id = 'watthattan';
-    box.style.cssText = 'position:fixed;top:12px;left:12px;z-index:2147483647;width:220px;padding:10px 12px;border-radius:10px;background:#111c;color:#fff;font:13px/1.5 system-ui,sans-serif';
+    box.style.cssText = 'position:fixed;top:calc(clamp(13px,1.05vw,34px)*11);right:14px;z-index:2147483647;width:17em;padding:.8em 1em;border-radius:.7em;background:#10141ceb;color:#fff;font:clamp(13px,.8vw,26px)/1.5 system-ui,sans-serif';
     const add = (tag, props, parent = box) => parent.appendChild(Object.assign(document.createElement(tag), props));
-    const live = add('div', {}), status = add('div', {});
-    live.style.cssText = 'font-size:16px;font-weight:600;white-space:pre';
+    add('div', { textContent: 'WattHattan' }).style.cssText = 'font-size:1.2em;font-weight:600';
+    const status = add('div', {});
     status.style.cssText = 'opacity:.8;white-space:pre-line';
     const button = (text, onclick) => {
       const b = add('button', { textContent: text, type: 'button', onclick: () => { onclick(); b.blur(); } });
-      b.style.cssText = 'margin:6px 6px 4px 0;padding:4px 8px;cursor:pointer;color:#111;background:#fff;border:0;border-radius:6px;font:inherit';
+      b.style.cssText = 'margin:.45em .45em .3em 0;padding:.3em .6em;cursor:pointer;color:#111;background:#fff;border:0;border-radius:6px;font:inherit';
       return b;
     };
     const link = button('Connecter', connect);
@@ -235,14 +247,17 @@
     let note = '';
     const heart = button('Cardio', async () => { note = await W.heart.connect(); });
     button('Carte', async () => { note = await W.map.open(); });
-    const ride = add('div', {});
     const finish = button('Terminer la sortie', () => { W.ride.finish(); download(); note = 'Fichier FIT dans Téléchargements'; });
     const again = button('Dernier FIT', download);
-    const field = (label, key, min, max) => {
+    const row = (label, key, props, width) => {
       const line = add('label', { textContent: label });
       line.style.cssText = 'display:flex;justify-content:space-between;align-items:center';
-      const input = add('input', { type: 'number', min, max, value: settings[key] }, line);
-      input.style.cssText = 'width:64px;color:#111;background:#fff;border:0;border-radius:4px;padding:1px 4px;font:inherit';
+      const input = add('input', { ...props, value: settings[key] }, line);
+      input.style.cssText = `width:${width};color:#111;background:#fff;border:0;border-radius:4px;padding:1px 4px;font:inherit`;
+      return input;
+    };
+    const field = (label, key, min, max) => {
+      const input = row(label, key, { type: 'number', min, max }, '4.8em');
       input.onchange = () => {
         const value = Number(input.value);
         if (input.value !== '' && value >= min && value <= max) { settings[key] = value; save(); }
@@ -252,15 +267,24 @@
     field('Poids (kg)', 'weight', 30, 200);
     field('Côtes ressenties (%)', 'climb', 0, 100);
     field('Watts simulés', 'simWatts', 0, 1000);
+    const parts = [['Plateaux (dents)', 'rings', 'fronts'], ['Pignons (dents)', 'cogs', 'rears']].map(([label, key, count]) => {
+      const input = row(label, key, { type: 'text' }, '8.5em');
+      input.onchange = () => { settings[key] = input.value.trim(); save(); };
+      return () => { // orange si le nombre de valeurs ne correspond pas au vélo
+        const wanted = s.gear?.[count], found = settings[key].match(/\d+/g)?.length ?? 0;
+        input.placeholder = wanted ? `${wanted} valeurs` : '';
+        input.style.background = wanted && found && found !== wanted ? '#ffc36b' : '#fff';
+      };
+    });
     for (const type of ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'click', 'keydown', 'keyup']) box.addEventListener(type, (e) => e.stopPropagation());
     document.body.append(box);
     setInterval(() => {
       const rider = window.__fw?.ctx?.rider;
-      live.textContent = `${Math.round(s.watts)} W   ${Math.round(s.cadence)} tr/min   ${(s.slope * 100).toFixed(1)} %`;
+      if (!rolled && s.mode !== 'off' && s.watts > 0 && rider?.speed > 1) { rolled = true; open = false; }
+      box.style.display = open ? '' : 'none';
+      for (const check of parts) check();
       status.textContent = (rider ? s.message : 'Jeu en cours de chargement…') + [...held.keys()].map((bit) => ` · ${NAMES[bit] ?? `bouton ${bit}`}`).join('');
       if (note) status.textContent += `\n${note}`;
-      const minutes = Math.floor(W.ride.duration / 60);
-      ride.textContent = W.ride.duration ? `Sortie : ${(W.ride.distance / 1000).toFixed(2)} km · ${minutes >= 60 ? `${Math.floor(minutes / 60)} h ` : ''}${minutes % 60} min` : '';
       finish.style.display = W.ride.duration > 1 ? '' : 'none';
       again.style.display = W.ride.hasLast ? '' : 'none';
       heart.style.display = W.heart.connected ? 'none' : '';

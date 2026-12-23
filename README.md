@@ -5,7 +5,7 @@ Pédaler dans Manhattan avec un vrai vélo d'intérieur. WattHattan est une exte
 - Tes watts font avancer le vélo, selon ton poids et la pente.
 - Les côtes du jeu durcissent le pédalage.
 - Les boutons et les freins du Wahoo Kickr Bike Shift commandent le jeu.
-- Un compteur affiche la vitesse et, avec un capteur Bluetooth, la fréquence cardiaque.
+- L'écran affiche puissance, cadence, cardio, vitesse, distance, dénivelé, durée, pente et braquet.
 - Une carte de New York peut s'afficher sur un second écran.
 - Chaque sortie peut être enregistrée dans un fichier FIT, à déposer sur Strava.
 
@@ -16,16 +16,30 @@ Projet personnel. Le jeu appartient à son auteur, Anmol Tukrel : il n'est ni co
 1. Fermer Zwift et l'application Wahoo, qui peuvent garder la connexion.
 2. Ouvrir **WattHattan** depuis le Bureau.
 3. Choisir une station pour prendre un vélo.
-4. Dans le panneau en haut à gauche, saisir son poids, cliquer sur **Connecter** et choisir **KICKR BIKE SHIFT**.
+4. Dans le menu **⚙**, en haut à droite, saisir son poids, cliquer sur **Connecter** et choisir **KICKR BIKE SHIFT**.
+
+Le menu se ferme dès que le vélo avance. **⚙** l'ouvre et le ferme à tout moment.
 
 **Simuler** permet de rouler sans home trainer. **Côtes ressenties** règle la part de la pente envoyée au vélo : 100 % est la pente réelle du jeu.
+
+## Affichage
+
+| Place | Informations |
+|---|---|
+| À gauche | Puissance, cadence, cardio |
+| Au centre | Vitesse, distance, dénivelé positif, durée |
+| À droite | Pente et braquet |
+
+Distance, dénivelé et durée sont ceux de la sortie enregistrée. La durée s'arrête quand le vélo est à l'arrêt.
+
+Le Kickr Bike donne la position du braquet, pas le nombre de dents : `2–13` signifie plateau 2 et pignon 13, du plus facile au plus dur. Pour voir `50×11`, saisir dans **⚙** les dents des plateaux et des pignons, comme dans l'application Wahoo. L'ordre et le séparateur sont libres. Un champ orange n'a pas le bon nombre de valeurs.
 
 ## Cardio
 
 1. Mettre la ceinture ou le brassard. Pour une montre, activer sa diffusion du cardio en Bluetooth.
 2. Cliquer sur **Cardio** et choisir le capteur.
 
-La fréquence cardiaque s'affiche à côté de la vitesse, en haut de l'écran, et s'ajoute au fichier FIT. Deux tirets signalent l'absence de mesure. Après une coupure, la reprise est automatique ; après un rechargement de la page, cliquer encore sur **Cardio**.
+La fréquence cardiaque s'affiche en haut à gauche et s'ajoute au fichier FIT. Deux tirets signalent l'absence de mesure. Après une coupure, la reprise est automatique ; après un rechargement de la page, cliquer encore sur **Cardio**.
 
 Le capteur doit suivre le profil Bluetooth standard (service `180D`). Un capteur seulement ANT+ ne marche pas.
 
@@ -83,8 +97,8 @@ Après une modification des fichiers, fermer puis rouvrir WattHattan.
 
 | Emplacement | Rôle |
 |---|---|
-| `extension/watthattan.js` | Home trainer, boutons, vitesse et panneau |
-| `extension/hud.js` | Compteur : vitesse et cardio |
+| `extension/watthattan.js` | Home trainer, boutons, braquet, vitesse et menu |
+| `extension/hud.js` | Affichage pendant la sortie et bouton ⚙ |
 | `extension/heart.js` | Capteur cardiaque Bluetooth |
 | `extension/map.js` | Carte du second écran |
 | `extension/ride.js`, `extension/fit.js` | Enregistrement de la sortie et fichier FIT |

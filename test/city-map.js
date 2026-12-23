@@ -9,8 +9,8 @@
   st('depart');
   // faux vélo : seulement les boutons
   class Char extends EventTarget { emit(b) { this.value = new DataView(new Uint8Array(b).buffer); this.dispatchEvent(new Event('characteristicvaluechanged')); } async startNotifications() { return this; } async writeValueWithResponse(d) { const b = new Uint8Array(d.buffer)[0]; setTimeout(() => this.emit([0x80, b, 1]), 20); } }
-  const data = new Char(), ctl = new Char(), keys = new Char(), dev = new EventTarget(); dev.name = 'KICKR TEST';
-  dev.gatt = { connect: async () => ({ getPrimaryService: async () => ({ getCharacteristic: async (id) => (id === 0x2ad2 ? data : id === 0x2ad9 ? ctl : keys) }) }) };
+  const data = new Char(), ctl = new Char(), keys = new Char(), gears = new Char(), dev = new EventTarget(); dev.name = 'KICKR TEST';
+  dev.gatt = { connect: async () => ({ getPrimaryService: async () => ({ getCharacteristic: async (id) => (id === 0x2ad2 ? data : id === 0x2ad9 ? ctl : /^a026e03a/.test(id) ? gears : keys) }) }) };
   Object.defineProperty(navigator, 'bluetooth', { configurable: true, value: { requestDevice: async () => dev } });
   [...document.querySelectorAll('#watthattan button')].find((b) => b.textContent === 'Connecter').click(); await wait(600); log.push([K.state.mode, K.state.message]);
   key('Enter'); await until(() => c.rider.state === 'riding', 25); await wait(1500); st('sur le velo');

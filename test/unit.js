@@ -8,6 +8,8 @@ global.addEventListener = () => {};
 Date.now = () => clock;
 const load = (...files) => files.forEach((f) => (0, eval)(fs.readFileSync(path.join(__dirname, '../extension', f), 'utf8')));
 load('geo.js', 'fit.js', 'ride.js', 'heart.js');
+global.document = {};
+load('hud.js');
 
 // Cardio : 8 bits, 16 bits, contact perdu, valeur nulle
 const heart = (...bytes) => __watthattan.heart.parseHeartRate(new DataView(new Uint8Array(bytes).buffer));
@@ -19,10 +21,16 @@ for (const [lat, lon, x, z] of [[40.7233, -74.0003, 0, 0], [40.7579, -73.9855, 1
   assert(Math.abs(a - lat) < 2e-8 && Math.abs(b - lon) < 2e-8, `${a}, ${b} au lieu de ${lat}, ${lon}`);
 }
 
-const roll = (seconds, watts, from = 0, bpm = null) => { for (let i = 0; i < seconds * 10; i++) { clock += 100; const s = from + i / 10; __watthattan.ride.record(0.1, { x: 5 * s, y: 10 + 5 * Math.sin(s / 60), z: 0 }, 5, watts, watts ? 85 : 0, bpm); } };
+// Braquet : en dents si les réglages correspondent au vélo, dans n'importe quel ordre
+const hardest = { front: 2, fronts: 2, rear: 3, rears: 3 };
+assert.equal(__watthattan.gearText(hardest, { rings: '50/34', cogs: '11 13 15' }).text, '50×11');
+assert.equal(__watthattan.gearText({ ...hardest, front: 1, rear: 1 }, { rings: '34, 50', cogs: '15-13-11' }).text, '34×15');
+assert.equal(__watthattan.gearText(hardest, { rings: '50', cogs: '' }).text, '2–3');
+
+const roll = (seconds, watts, from = 0, bpm = null, speed = 5) => { for (let i = 0; i < seconds * 10; i++) { clock += 100; const s = from + i / 10; __watthattan.ride.record(0.1, { x: 5 * s, y: 10 + 5 * Math.sin(s / 60), z: 0 }, speed, watts, watts ? 85 : 0, bpm); } };
 let { ride } = __watthattan;
 roll(5, 0); assert.equal(ride.points.length, 0, 'rien avant le premier coup de pédale');
-roll(120, 200); clock += 60_000; roll(60, 100, 120, 150);
+roll(120, 200); roll(60, 0, 120, null, 0); roll(60, 100, 120, 150);
 assert(Math.abs(ride.distance - 900) < 1); assert(Math.abs(ride.duration - 180) <= 2, `${ride.duration} s`); // les deux bouts de chaque période comptent
 ride.save(); load('ride.js'); ({ ride } = __watthattan);
 assert(Math.abs(ride.distance - 900) < 1, 'sortie gardée après un rechargement');

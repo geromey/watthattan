@@ -21,7 +21,7 @@
   W.ride = {
     // À appeler à chaque image, seulement quand le vélo roule avec le home trainer.
     record(dt, { x, y, z }, speed, watts, cadence, heart = null) {
-      if (!points.length && !(watts > 0)) return; // la sortie commence au premier coup de pédale
+      if (!(watts > 0) && (!points.length || speed < 0.3)) return; // attend le premier coup de pédale ; à l'arrêt, pause
       distance += Math.max(0, speed) * dt; joules += watts * dt; seconds += dt;
       const time = now();
       if (time <= (points.at(-1)?.[0] ?? 0)) return;
@@ -33,6 +33,7 @@
     get points() { return points; },
     get distance() { return distance; },
     get duration() { return points.length; }, // un point par seconde roulée
+    get ascent() { return points.length ? W.climbs(points.map((p) => p[3])).ascent : 0; },
     get hasLast() { return read(LAST).length > 1; },
     finish() { archive(); },
     fit() { // fichier FIT de la dernière sortie terminée

@@ -32,9 +32,9 @@
   }
 
   // Dénivelé : ignore les variations de moins de 1 m, comme les trottoirs et les sauts.
-  function climbs(points) {
-    let ref = points[0].altitude, ascent = 0, descent = 0;
-    for (const { altitude } of points) {
+  function climbs(altitudes) {
+    let ref = altitudes[0], ascent = 0, descent = 0;
+    for (const altitude of altitudes) {
       if (altitude - ref >= 1) { ascent += altitude - ref; ref = altitude; }
       if (ref - altitude >= 1) { descent += ref - altitude; ref = altitude; }
     }
@@ -88,7 +88,7 @@
       avgSpeed: moving ? (last.distance / moving) * 1000 : 0, maxSpeed: most('speed') * 1000,
       avgPower: mean(points.map((p) => p.power)), maxPower: most('power'),
       avgHeart: beats.length ? Math.min(254, mean(beats)) : null, maxHeart: beats.length ? Math.min(254, most('heart')) : null,
-      avgCadence: Math.min(254, mean(points.map((p) => p.cadence).filter((c) => c > 0))), ...climbs(points),
+      avgCadence: Math.min(254, mean(points.map((p) => p.cadence).filter((c) => c > 0))), ...climbs(points.map((p) => p.altitude)),
     };
     message('lap', { ...total, event: 9, trigger: 7 });
     message('session', { ...total, event: 8, trigger: 0, firstLap: 0, laps: 1 });
@@ -106,5 +106,5 @@
     return file;
   }
 
-  window.__watthattan.encodeFit = encodeFit;
+  Object.assign(window.__watthattan, { encodeFit, climbs });
 })();

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "WattHattan",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Pédaler dans Bike Around NYC avec un home trainer Bluetooth FTMS.",
   "content_scripts": [
     {

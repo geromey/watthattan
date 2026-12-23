@@ -38,10 +38,10 @@ Pour le plan, ouvrir l'adresse sans `?ride=1`, qui le désactive, puis lancer `c
 
 - **23 décembre 2026** — Version 0.5.0. Carte et fichier FIT testés dans le jeu avec un faux Kickr : carte plein écran sur l'autre écran, même rue que dans le jeu, 144 images/s. Fichier relu sans erreur par le SDK Garmin et `fitparse`.
 - **24 décembre 2026** — Version 0.6.0. Compteur de vitesse et cardio Bluetooth, testés dans le jeu avec un faux capteur : affichage, coupure, reprise automatique et fichier FIT.
+- **24 décembre 2026** — Version 0.7.0. Affichage façon course, menu ⚙ et braquet. Position du braquet relevée sur le vrai vélo ; affichage testé dans le jeu avec ces trames. Vrai cardio et vrai Kickr vus connectés en 0.6.0.
 
 ## À faire
 
-- Essayer un vrai capteur cardiaque.
 - Première sortie en pédalant : contrôler watts, cadence, résistance en côte, force des virages et des freins.
 - Déposer un fichier FIT sur Strava : contrôler le type « virtuel », le tracé et le dénivelé.
 - Vérifier la demande d'autorisation de la carte au premier clic ; le test l'accorde d'avance.

@@ -1,6 +1,6 @@
 # AGENTS.md — WattHattan
 
-Extension Chrome sans dépendance ni compilation. Lire le [README](README.md) pour l'usage. Répondre et documenter en français ; noms de fichiers et de fonctions en anglais.
+Extension Chrome sans compilation. Seule dépendance : MapLibre, chargée par la carte à l'ouverture, avec version figée et empreinte de contrôle. Lire le [README](README.md) pour l'usage. Répondre et documenter en français ; noms de fichiers et de fonctions en anglais.
 
 ## Règles
 
@@ -8,21 +8,25 @@ Extension Chrome sans dépendance ni compilation. Lire le [README](README.md) po
 - Ne pas supposer les signaux du vélo : ils sont relevés dans [docs/kickr-bike-shift.md](docs/kickr-bike-shift.md). Compléter ce fichier avec les trames brutes.
 - Une commande de pente agit sur un vrai vélo. Rester entre 0 et 2 % pour un essai et revenir à 0 % ensuite.
 - Le projet est destiné à être public. Garder adresses, noms de machines, chemins personnels et identifiants d'appareils dans `local/`, ignoré par Git. S'il existe, lire `local/NOTES.md`.
+- Ne pas utiliser `tile.openstreetmap.org` : ce service a bloqué l'extension (erreur 403), qui ne s'identifie pas comme ses règles l'exigent. OpenFreeMap autorise cet usage.
 - Aucune publication, ni choix de licence, sans demande explicite.
 
 ## Tester
 
-Les fichiers de `test/windows/` se placent dans `%LOCALAPPDATA%\Temp\watthattan-test`, avec `extension/watthattan.js` et les fichiers `test/*.js`. Depuis ce dossier :
+`node test/unit.js` contrôle coordonnées, enregistrement et fichier FIT sans navigateur. `node test/unit.js essai.fit` garde le fichier, à relire avec un autre outil comme `garmin-fit-sdk`.
+
+Les fichiers de `test/windows/` se placent dans `%LOCALAPPDATA%\Temp\watthattan-test`, avec le dossier `extension` et les fichiers `test/*.js`. Depuis ce dossier :
 
 ```powershell
 .\launch.ps1                                                          # ouvre un Chrome de test isolé
 .\cdp.ps1 -Open https://bikenyc.netlify.app/?ride=1 -Js .\ready.js    # charge le jeu et l'extension
 .\cdp.ps1 -Js .\fake-trainer.js                                       # 18 contrôles « ok » avec un faux Kickr
+.\cdp.ps1 -Allow -Page *bikenyc* -Js .\ride-map.js -Click Carte -Then .\ride-map.js   # ou : carte et fichier FIT, avec deux écrans
 .\real-trainer.ps1                                                    # ou : connexion au vrai Kickr allumé
 .\stop.ps1                                                            # ferme ce Chrome
 ```
 
-Pour le plan, ouvrir l'adresse sans `?ride=1`, qui le désactive, puis lancer `city-map.js` : `ok` doit valoir `true`. Utiliser un Chrome neuf par test.
+Pour le plan, ouvrir l'adresse sans `?ride=1`, qui le désactive, puis lancer `city-map.js` : `ok` doit valoir `true`. Utiliser un Chrome neuf par test. Un clic fait par script expire et n'ouvre pas la carte : `-Click` envoie un vrai clic.
 
 ## Installation
 
@@ -32,7 +36,11 @@ Pour le plan, ouvrir l'adresse sans `?ride=1`, qui le désactive, puis lancer `c
 
 - **23 décembre 2026** — Version 0.4.0. Watts, pente, direction, freins, saut, vue, sonnette et plan testés dans le jeu avec un faux Kickr. Vrai Kickr connecté dans Chrome sous Windows : données reçues et pente acceptée. Installation dédiée vérifiée après redémarrage de Chrome.
 
+- **23 décembre 2026** — Version 0.5.0. Carte et fichier FIT testés dans le jeu avec un faux Kickr : carte plein écran sur l'autre écran, même rue que dans le jeu, 144 images/s. Fichier relu sans erreur par le SDK Garmin et `fitparse`.
+
 ## À faire
 
 - Première sortie en pédalant : contrôler watts, cadence, résistance en côte, force des virages et des freins.
+- Déposer un fichier FIT sur Strava : contrôler le type « virtuel », le tracé et le dénivelé.
+- Vérifier la demande d'autorisation de la carte au premier clic ; le test l'accorde d'avance.
 - Vérifier les vrais appuis de boutons dans le jeu. Les tests rejouent les trames relevées sur le vélo.

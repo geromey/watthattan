@@ -5,6 +5,8 @@ Pédaler dans Manhattan avec un vrai vélo d'intérieur. WattHattan est une exte
 - Tes watts font avancer le vélo, selon ton poids et la pente.
 - Les côtes du jeu durcissent le pédalage.
 - Les boutons et les freins du Wahoo Kickr Bike Shift commandent le jeu.
+- Une carte de New York peut s'afficher sur un second écran.
+- Chaque sortie peut être enregistrée dans un fichier FIT, à déposer sur Strava.
 
 Projet personnel. Le jeu appartient à son auteur, Anmol Tukrel : il n'est ni copié ni redistribué ici.
 
@@ -16,6 +18,22 @@ Projet personnel. Le jeu appartient à son auteur, Anmol Tukrel : il n'est ni co
 4. Dans le panneau en haut à gauche, saisir son poids, cliquer sur **Connecter** et choisir **KICKR BIKE SHIFT**.
 
 **Simuler** permet de rouler sans home trainer. **Côtes ressenties** règle la part de la pente envoyée au vélo : 100 % est la pente réelle du jeu.
+
+## Carte sur le second écran
+
+Cliquer sur **Carte**. La première fois, Chrome demande l'autorisation de gérer les fenêtres : l'accepter, puis cliquer encore sur **Carte** si rien ne s'ouvre. La carte se place sur l'écran où le jeu n'est pas.
+
+Elle montre la position, la direction et le tracé du vélo, le nord en haut. La molette change le zoom. Après un déplacement à la souris, **Recentrer** revient au vélo. Les touches du jeu marchent aussi quand la carte est active. Il faut une connexion Internet.
+
+## Enregistrer une sortie pour Strava
+
+1. Rouler avec le home trainer connecté. L'enregistrement commence au premier coup de pédale ; le mode **Simuler** n'est pas enregistré.
+2. Cliquer sur **Terminer la sortie**. Le fichier `watthattan-….fit` arrive dans **Téléchargements**.
+3. Le déposer sur <https://www.strava.com/upload/select>.
+
+Le fichier contient le tracé, l'altitude, la distance, la vitesse, la puissance et la cadence. Il est marqué « cyclisme virtuel ». **Dernier FIT** recrée le fichier de la dernière sortie terminée.
+
+La sortie en cours est gardée si la page se recharge. Après 6 h sans rouler, elle est rangée à la prochaine ouverture et reste accessible par **Dernier FIT**.
 
 ## Commandes
 
@@ -48,13 +66,17 @@ Après une modification des fichiers, fermer puis rouvrir WattHattan.
 - L'extension dépend du fonctionnement interne du jeu. Une mise à jour du jeu peut la casser.
 - Le jeu est exigeant. Sur une puce Intel UHD, il a perdu l'affichage après plusieurs rechargements. Le raccourci demande donc la carte graphique rapide.
 - Testé avec un seul vélo, le Kickr Bike Shift, sous Windows 11 et Chrome 159. Les autres home trainers FTMS devraient fournir watts et pente, sans les boutons.
-- Une sortie complète en pédalant reste à faire.
+- Une sortie complète en pédalant et un envoi sur Strava restent à faire.
+- La carte charge [MapLibre](https://maplibre.org/) (licence BSD) depuis jsDelivr et ses données depuis [OpenFreeMap](https://openfreemap.org/). Ces services voient donc l'adresse IP et la zone affichée.
 
 ## Contenu
 
 | Emplacement | Rôle |
 |---|---|
-| `extension/` | L'extension Chrome |
+| `extension/watthattan.js` | Home trainer, boutons, vitesse et panneau |
+| `extension/map.js` | Carte du second écran |
+| `extension/ride.js`, `extension/fit.js` | Enregistrement de la sortie et fichier FIT |
+| `extension/geo.js` | Position du jeu vers latitude et longitude |
 | `tools/install_windows.ps1` | Installation sous Windows |
 | `tools/kickr_ble.py`, `tools/kickr_wifi.py` | Écoute du Kickr depuis Linux |
 | `test/` | Tests dans la page du jeu, et outils pour un Chrome isolé sous Windows |

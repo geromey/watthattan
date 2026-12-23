@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "WattHattan",
+  "version": "0.4.0",
+  "description": "Pédaler dans Bike Around NYC avec un home trainer Bluetooth FTMS.",
+  "content_scripts": [
+    {
+      "matches": ["https://bikenyc.netlify.app/*"],
+      "js": ["watthattan.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    }
+  ]
+}

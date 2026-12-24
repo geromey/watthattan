@@ -16,7 +16,7 @@ Ride through Manhattan or London on a real indoor bike. WattHattan is a Chrome e
 - A map of the city can be shown on a second screen.
 - Each ride can be saved as a FIT file, ready to upload to Strava.
 
-Personal project. The games belong to their authors, Anmol Tukrel for New York: they are neither copied nor redistributed here.
+Personal project. The games belong to their authors, [Anmol Tukrel](https://x.com/anmoltukrel) for New York and [Altan Tutar](https://x.com/altantutar) for London: they are neither copied nor redistributed here.
 
 ## Installing on Windows
 

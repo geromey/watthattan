@@ -20,8 +20,7 @@
 
   const loaded = new Promise((resolve) => {
     addEventListener('watthattan-shared', ({ detail }) => {
-      const { settings: common, cities } = JSON.parse(detail);
-      W.cities = cities; // address of the page to choose a city
+      const { settings: common } = JSON.parse(detail);
       Object.assign(settings, common);
       known = copy(); store();
       share(Object.fromEntries(Object.entries(own).filter(([key]) => !(key in common)))); // settings made before they were shared

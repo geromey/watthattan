@@ -47,7 +47,7 @@ The script downloads the project to `%LOCALAPPDATA%\WattHattan` and loads it int
 3. Choose **New York** or **London**. The last city chosen is selected: press Enter to open it. In New York, then choose a station to pick up a bike.
 4. In the **⚙** menu, at the top right, enter your weight, click **Connect** next to **Trainer** and choose **KICKR BIKE SHIFT**.
 
-To ride in the other city, click **Change** next to **City** in the same menu. Your settings follow you. The devices must be connected again, and each city keeps its own ride: finish it before you leave to get its FIT file.
+To ride in the other city, close WattHattan and open it again. Your settings follow you. The devices must be connected again, and each city keeps its own ride: finish it before you leave to get its FIT file.
 
 London takes longer to load: 50 seconds in a new Chrome, on a gaming laptop.
 
@@ -206,6 +206,7 @@ Another trainer, pedals or controller? [CONTRIBUTING.md](CONTRIBUTING.md) explai
 | Location | Role |
 |---|---|
 | `extension/cities.html`, `.css`, `.js` | Page to choose a city |
+| `extension/new-york.webp`, `extension/london.webp` | Its photos, taken in the games |
 | `extension/new-york.js`, `extension/london.js` | What the other files need from each game |
 | `extension/settings.js`, `extension/shared.js` | Settings, shared between the cities |
 | `extension/watthattan.js` | Trainer, resistance, gear and speed |

@@ -132,7 +132,6 @@
     const map = line('Map');
     let mapNote = '';
     button(map.row, 'map', 'Open map', async () => { mapNote = await W.map.open(); });
-    if (W.cities) button(line('City', '', W.game.city).row, 'city', 'Change', () => { location.href = W.cities; });
 
     add(home, 'h3', { textContent: 'Settings' });
     button(line('Buttons', '', 'Kickr Bike Shift and Zwift Play').row, 'buttons', 'Change', () => { pickDevice(); show(page); });

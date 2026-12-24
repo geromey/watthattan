@@ -4,7 +4,7 @@
   'use strict';
   const send = async () => {
     const { settings = {} } = await chrome.storage.local.get('settings');
-    dispatchEvent(new CustomEvent('watthattan-shared', { detail: JSON.stringify({ settings, cities: chrome.runtime.getURL('cities.html') }) }));
+    dispatchEvent(new CustomEvent('watthattan-shared', { detail: JSON.stringify({ settings }) }));
   };
   let queue = Promise.resolve(); // one change at a time
   addEventListener('watthattan-ask', send);

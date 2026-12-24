@@ -123,8 +123,8 @@ assert(__watthattan.ride.hasLast && !store.has('watthattan-derniere'), 'a ride s
   store.set('watthattan', JSON.stringify({ weight: 60, climb: 50 })); load('settings.js');
   const { settings } = __watthattan;
   assert.deepEqual([settings.weight, settings.climb, settings.units], [60, 50, 'km']);
-  listeners['watthattan-shared']({ detail: JSON.stringify({ settings: { weight: 82 }, cities: 'page' }) });
-  assert.deepEqual([settings.weight, settings.climb, __watthattan.cities], [82, 50, 'page']); assert.deepEqual(sent, [{ climb: 50 }]);
+  listeners['watthattan-shared']({ detail: JSON.stringify({ settings: { weight: 82 } }) });
+  assert.deepEqual([settings.weight, settings.climb], [82, 50]); assert.deepEqual(sent, [{ climb: 50 }]);
   settings.units = 'mi'; (settings.buttons ??= {})[1] = ['bell', 'none']; __watthattan.save(); __watthattan.save();
   assert.deepEqual(sent.slice(1), [{ units: 'mi', buttons: { 1: ['bell', 'none'] } }]);
 }

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>WattHattan — Bluetooth capture</title>
+<!-- Records what a trainer or an accessory sends, to add it to WattHattan. Open this file in Chrome. See CONTRIBUTING.md.
+     Only listens: the one thing it ever writes is the greeting that Zwift controllers wait for. -->
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 60rem; margin: 2rem auto; padding: 0 1rem; }
+  textarea, input[type=text] { font: 14px ui-monospace, monospace; padding: .4rem; box-sizing: border-box; }
+  textarea { width: 100%; } #log { height: 24rem; }
+  button { font: inherit; padding: .3rem .9rem; } label { display: block; } #channels { font: 14px ui-monospace, monospace; margin: 1rem 0; }
+</style>
+<h1>Bluetooth capture</h1>
+<p>Close any app that uses the device (Zwift, the maker's app, WattHattan), wake it up, then click <b>Connect</b>.</p>
+<details>
+  <summary>A service is missing?</summary>
+  <p>Chrome only shows the services this page asks for. Open <code>chrome://bluetooth-internals/#devices</code>, inspect the device, and paste here the UUID of its other services, one per line. Then connect again.</p>
+  <textarea id="extra" rows="3" spellcheck="false"></textarea>
+</details>
+<p><button id="connect">Connect</button> <span id="status"></span></p>
+<div id="channels"></div>
+<form id="marker"><input type="text" id="note" size="50" placeholder="What you are about to do: left button, 100 W…"> <button>Add note</button></form>
+<p>Add a note <b>before</b> each action. Untick a channel that fills the log. A frame identical to the previous one of its channel is not repeated.</p>
+<textarea id="log" readonly spellcheck="false"></textarea>
+<p><button id="save">Save as a file</button> <button id="clear">Clear</button></p>
+<script>
+  'use strict';
+  const KNOWN = [
+    0x1826, 0x1818, 0x1816, 0x180d, 0x180f,       // trainer, power, speed and cadence, heart rate, battery
+    'a026ee0d-0a7d-4ab3-97fa-f1500f9feb8b',       // Wahoo, Kickr Bike Shift buttons and gear
+    '00000001-19ca-4651-86e5-fa29dcdd09d1', 0xfc82, // Zwift controllers, old and recent
+    '6e40fec1-b5a3-f393-e0a9-e50e24dcca9e',       // Tacx
+    '6e400001-b5a3-f393-e0a9-e50e24dcca9e',       // Nordic serial link, used by several makers
+  ];
+  const ZWIFT_SEND = '00000003-19ca-4651-86e5-fa29dcdd09d1';
+  const $ = (id) => document.getElementById(id);
+  const short = (uuid) => uuid.replace(/^0000(....)-0000-1000-8000-00805f9b34fb$/, '$1');
+  const hex = (view) => [...new Uint8Array(view.buffer, view.byteOffset, view.byteLength)].map((b) => b.toString(16).padStart(2, '0')).join(' ');
+  // Device names often end with a serial number: it identifies the owner's device.
+  const anonymous = (name) => (name || 'no name').replace(/(\b[0-9A-F]{4,}|\d[0-9A-F]{3,})[LR]?$/i, '…');
+  let start = performance.now();
+
+  function log(text) {
+    const box = $('log'), atEnd = box.scrollTop + box.clientHeight > box.scrollHeight - 30;
+    box.value += `${((performance.now() - start) / 1000).toFixed(2).padStart(8)}  ${text}\n`;
+    if (atEnd) box.scrollTop = box.scrollHeight;
+  }
+
+  async function listen(characteristic) {
+    const id = short(characteristic.uuid), label = document.createElement('label'), box = Object.assign(document.createElement('input'), { type: 'checkbox', checked: true });
+    let last = '';
+    characteristic.addEventListener('characteristicvaluechanged', ({ target }) => {
+      const frame = hex(target.value);
+      if (frame !== last && box.checked) log(`${id}  ${frame}`);
+      last = frame;
+    });
+    label.append(box, ` ${id}`);
+    $('channels').append(label);
+    await characteristic.startNotifications();
+  }
+
+  async function connect() {
+    const extra = $('extra').value.toLowerCase().split(/[\s,]+/).filter(Boolean).map((id) => (/^(0x)?[0-9a-f]{4}$/.test(id) ? parseInt(id, 16) : id));
+    const device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: [...KNOWN, ...extra] });
+    $('status').textContent = 'Connecting…';
+    $('channels').replaceChildren();
+    device.addEventListener('gattserverdisconnected', () => { $('status').textContent = 'Disconnected'; log('disconnected'); }, { once: true });
+    const server = await device.gatt.connect();
+    log(`connected to ${anonymous(device.name)}`);
+    log(navigator.userAgent);
+    let send = null;
+    for (const service of await server.getPrimaryServices()) {
+      log(`service ${short(service.uuid)}`);
+      for (const c of await service.getCharacteristics()) {
+        const can = ['read', 'write', 'writeWithoutResponse', 'notify', 'indicate'].filter((p) => c.properties[p]);
+        log(`  characteristic ${short(c.uuid)}  ${can.join(', ')}`);
+        if (c.uuid === ZWIFT_SEND) send = c;
+        if (!c.properties.notify && !c.properties.indicate) continue;
+        try { await listen(c); } catch (error) { log(`  not listening to ${short(c.uuid)}: ${error.message}`); }
+      }
+    }
+    if (send) { await send.writeValueWithoutResponse(new TextEncoder().encode('RideOn')); log('sent RideOn'); }
+    $('status').textContent = `Listening to ${anonymous(device.name)}`;
+  }
+
+  $('connect').onclick = () => connect().catch((error) => { $('status').textContent = error.message; });
+  $('marker').onsubmit = (event) => { event.preventDefault(); if ($('note').value.trim()) log(`--- ${$('note').value.trim()}`); $('note').value = ''; };
+  $('clear').onclick = () => { $('log').value = ''; start = performance.now(); };
+  $('save').onclick = () => {
+    const url = URL.createObjectURL(new Blob([$('log').value], { type: 'text/plain' }));
+    Object.assign(document.createElement('a'), { href: url, download: 'watthattan-capture.txt' }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  };
+  if (!navigator.bluetooth) $('status').textContent = 'No Web Bluetooth here. Use Google Chrome; on Linux, first turn on chrome://flags/#enable-experimental-web-platform-features.';
+</script>
+</html>

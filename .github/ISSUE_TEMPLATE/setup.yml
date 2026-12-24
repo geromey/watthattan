@@ -1,0 +1,29 @@
+name: My setup
+description: Tell whether your trainer, pedals, controller or sensor works
+title: "Setup: "
+body:
+  - type: input
+    id: device
+    attributes:
+      label: Brand and exact model
+    validations:
+      required: true
+  - type: input
+    id: computer
+    attributes:
+      label: Computer and Chrome version
+      placeholder: Windows 11, Chrome 159
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What works, what does not
+      description: "Connection, watts, cadence, resistance on hills, buttons… and the message shown in the ⚙ menu."
+    validations:
+      required: true
+  - type: textarea
+    id: capture
+    attributes:
+      label: Capture
+      description: "Optional: the file saved by tools/capture.html. Check that it holds no serial number: issues are public."

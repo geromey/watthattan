@@ -7,13 +7,14 @@ Chrome extension with no build step. Only dependency: MapLibre, loaded by the ma
 - Do not copy the games' code into this repository. Only describe what the extension needs in [docs/bike-around-nyc.md](docs/bike-around-nyc.md) and [docs/boris-bikes.md](docs/boris-bikes.md).
 - What depends on one game goes in `extension/new-york.js` (with `geo.js` and `legs.js`) or `extension/london.js`. The other files go through `W.game`, `W.toLatLon` and the simulated gamepad.
 - Do not guess the bike's signals: they are recorded in [docs/kickr-bike-shift.md](docs/kickr-bike-shift.md) and [docs/accessories.md](docs/accessories.md). Add raw frames to these files.
+- To add a device, follow [.claude/skills/add-setup/SKILL.md](.claude/skills/add-setup/SKILL.md): capture, code, sheet in `docs/setups/`, pull request.
 - A slope command acts on a real bike. Stay between 0 and 2% for a test and return to 0% afterwards.
 - Display decimals with a point, never a comma, whatever the browser's language. This is why the number fields in the menu are text fields: `type="number"` follows the browser's language.
 - Style sheets go through `W.addStyle`, in `extension/hud.js`. Prefix every class with `wh-`: the game styles names as common as `.row` and `.on`. No blur or shadow over the game: it is already demanding for the graphics card.
 - Compute and store in metric units. Convert only for display, in `extension/hud.js`.
 - The project is public. Keep addresses, machine names, personal paths and device identifiers in `local/`, which Git ignores. If it exists, read `local/NOTES.md`.
 - Do not use `tile.openstreetmap.org`: this service blocked the extension (error 403), which does not identify itself as its rules require. OpenFreeMap allows this use.
-- No publication and no choice of license without an explicit request.
+- No publication without an explicit request. The license is MIT.
 
 ## Testing
 

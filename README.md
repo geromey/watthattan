@@ -183,6 +183,10 @@ The keyboard still works: `E` to park or pick up a bike, `A`/`D` to steer (`Q`/`
 
 In London, keep a brake pressed for a second and a half once stopped to back up, for example away from a wall.
 
+## Add your setup
+
+Another trainer, pedals or controller? [CONTRIBUTING.md](CONTRIBUTING.md) explains how to add it, with Claude Code (`/add-setup`) or without. The devices already tried are in [docs/setups](docs/setups).
+
 ## Limitations
 
 - In New York, the game's speed tops out at about 40 km/h (25 mph) on the flat.
@@ -193,6 +197,10 @@ In London, keep a brake pressed for a second and a half once stopped to back up,
 - London has only been tried with a simulated trainer.
 - A full pedaled ride and an upload to Strava have yet to be done.
 - The map loads [MapLibre](https://maplibre.org/) (BSD license) from jsDelivr, or from unpkg if jsDelivr does not answer, and its data from [OpenFreeMap](https://openfreemap.org/). These services therefore see the IP address and the area displayed.
+
+## License
+
+[MIT](LICENSE), for the code of this repository. The games are not covered: they belong to their authors.
 
 ## Contents
 
@@ -220,4 +228,7 @@ In London, keep a brake pressed for a second and a half once stopped to back up,
 | [docs/kickr-bike-shift.md](docs/kickr-bike-shift.md) | Bike protocol and buttons |
 | [docs/accessories.md](docs/accessories.md) | Pedal and Zwift Play protocols |
 | [docs/bike-around-nyc.md](docs/bike-around-nyc.md), [docs/boris-bikes.md](docs/boris-bikes.md) | How each game works, as far as the extension needs |
+| `tools/capture.html` | Records what a Bluetooth device sends, in Chrome |
+| [docs/setups](docs/setups) | Devices tried, one sheet each |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | How to add a device |
 | [AGENTS.md](AGENTS.md) | Development guidelines and project status |

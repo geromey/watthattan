@@ -2,6 +2,8 @@
 
 Ride through Manhattan on a real indoor bike. WattHattan is a Chrome extension that connects a Bluetooth smart trainer to the game [Bike Around NYC](https://bikenyc.netlify.app/).
 
+**[Watch the demo video](https://youtu.be/ZItcP1CYPXE)** (4 min): connecting the bike, setting the buttons, then riding in the West Village and Times Square.
+
 - Your watts move the bike, based on your weight and the slope.
 - The game's hills make pedaling harder.
 - The buttons and brakes of the Wahoo Kickr Bike Shift control the game. So do Zwift Play controllers.

@@ -24,6 +24,23 @@ Over Wi-Fi, each message has a 6-byte header: version `1`, type, sequence number
 | `07` | Start | `80 07 01` |
 | `11 00 00 64 00 32 18` | 1% slope (`64 00` = 100 hundredths) | `80 11 01` |
 
+## Crank turns (service `1818`)
+
+Characteristic `2a63`, by notification, recorded over Wi-Fi on December 24, 2026 with the bike standing still. Both `2a63` and `2ad2` arrive four times per second, even when nothing changes.
+
+Frame: `3c 00 00 00 55 3a f6 26 00 00 49 30 52 5a 3d a1`
+
+| Bytes | Meaning |
+|---|---|
+| `3c 00` | Torque (bits 2 and 3), wheel turns (bit 4) and crank turns (bit 5) present |
+| `00 00` | 0 W |
+| `55 3a` | Accumulated torque |
+| `f6 26 00 00`, `49 30` | Wheel turns, time of the last one |
+| `52 5a` | 23122 crank turns |
+| `3d a1` | Time of the last crank turn, in 1/1024 s |
+
+The extension does not use this channel: nothing shows that a turn is always counted at the same crank angle. The avatar follows the cadence of `2ad2`.
+
 ## Buttons
 
 Service `a026ee0d-0a7d-4ab3-97fa-f1500f9feb8b`, characteristic `a026e03c-0a7d-4ab3-97fa-f1500f9feb8b`, by notification.

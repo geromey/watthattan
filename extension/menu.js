@@ -183,7 +183,7 @@
     const top = add(page, 'div', { className: 'wh-top' });
     button(top, 'back', '‹ Back', () => show(home));
     add(top, 'h2', { textContent: 'Buttons' });
-    add(page, 'div', { className: 'wh-hint', textContent: 'Press a button to find its line. Looking, steering and braking last as long as you hold it. Gears need virtual shifting.' });
+    add(page, 'div', { className: 'wh-hint', textContent: 'Press a button to find its line. Looking, steering and braking last as long as you hold it. Gears need virtual shifting. Align pedals, for power pedals: press it while pedaling, when your right foot is at the bottom.' });
     const tabs = add(page, 'div', { className: 'wh-choice' }), table = add(page, 'div', { className: 'wh-keys' });
     let device = W.buttons.DEVICES[0], keys = [];
     const tabButtons = W.buttons.DEVICES.map((d) => [d, button(tabs, d.key, d.name, () => showDevice(d))]);

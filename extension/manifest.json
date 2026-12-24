@@ -1,12 +1,12 @@
 {
   "manifest_version": 3,
   "name": "WattHattan",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "description": "Ride through Bike Around NYC with a Bluetooth FTMS smart trainer.",
   "content_scripts": [
     {
       "matches": ["https://bikenyc.netlify.app/*"],
-      "js": ["geo.js", "fit.js", "ride.js", "map.js", "link.js", "heart.js", "power.js", "controllers.js", "buttons.js", "gears.js", "hud.js", "watthattan.js", "menu.js"],
+      "js": ["geo.js", "fit.js", "ride.js", "map.js", "link.js", "heart.js", "power.js", "controllers.js", "buttons.js", "gears.js", "hud.js", "watthattan.js", "crank.js", "legs.js", "menu.js"],
       "run_at": "document_start",
       "world": "MAIN"
     }

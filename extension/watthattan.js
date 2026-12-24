@@ -14,7 +14,7 @@
   const save = () => { try { localStorage.setItem('watthattan', JSON.stringify(settings)); } catch {} };
 
   const s = { mode: 'off', watts: 0, cadence: 0, dataAt: 0, speed: 0, slope: 0, trigger: 0, sentGrade: null, gear: null, device: '', message: 'Not connected' };
-  const bike = { watts: 0, cadence: 0 }; // latest trainer values
+  const bike = { watts: 0, cadence: 0, paced: false }; // latest trainer values; paced: it reports a cadence
   let control = null;
   let sentAir = AIR, wake = () => {}, changed = false; // changed: the resistance must be sent again without waiting
 
@@ -91,7 +91,7 @@
       const device = await navigator.bluetooth.requestDevice({ filters: [{ services: [FTMS] }, { namePrefix: 'KICKR' }], optionalServices: [FTMS, WAHOO] });
       device.addEventListener('gattserverdisconnected', () => {
         control = null;
-        wake(); W.buttons.dropBike(); bike.watts = bike.cadence = 0;
+        wake(); W.buttons.dropBike(); Object.assign(bike, { watts: 0, cadence: 0, paced: false });
         Object.assign(s, { mode: 'off', watts: 0, cadence: 0, gear: null, message: 'Connection lost' });
         W.menu.show(true);
       }, { once: true });
@@ -99,7 +99,9 @@
       const service = await server.getPrimaryService(FTMS);
       const data = await service.getCharacteristic(BIKE_DATA);
       data.addEventListener('characteristicvaluechanged', ({ target }) => {
-        Object.assign(bike, parseBikeData(target.value));
+        const reading = parseBikeData(target.value);
+        Object.assign(bike, reading);
+        if ('cadence' in reading) bike.paced = true;
         s.dataAt = performance.now();
       });
       await data.startNotifications();
@@ -166,15 +168,19 @@
   let last = performance.now();
   function tick(now) {
     requestAnimationFrame(tick);
-    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
+    const passed = Math.max(0, (now - last) / 1000), dt = Math.min(0.1, passed);
     last = now;
     const ctx = window.__fw?.ctx, rider = ctx?.rider;
+    let turning = null; // whose cadence the avatar follows; none in simulation: the game turns the legs
     if (s.mode === 'sim') s.watts = settings.simWatts;
     else { // the pedals take priority over the bike; if they go silent, the bike takes over
       const silent = s.mode === 'off' || now - s.dataAt > 3000;
       const source = W.power.fresh ? W.power : silent ? { watts: 0, cadence: 0 } : bike;
       s.watts = source.watts; s.cadence = source.cadence;
+      const track = W.power.fresh ? W.power.track : null; // only the pedals tell where the feet are
+      if ((W.power.fresh ? track : bike.paced) && pedalling() && rider?.state === 'riding') turning = { rpm: s.cadence, track };
     }
+    if (!ctx?.clock.paused) W.crank.step(Math.min(0.5, passed), now, turning); // a slow frame must not hold the feet back
     if (rider?.state === 'riding') {
       W.map.moveTo(rider.at.x, rider.at.z, rider.yaw);
       if (s.mode !== 'sim' && pedalling() && !ctx.clock.paused) W.ride.record(dt, rider.at, rider.speed, s.watts, s.cadence, W.heart.bpm);

@@ -9,7 +9,7 @@ Date.now = () => clock;
 const load = (...files) => files.forEach((f) => (0, eval)(fs.readFileSync(path.join(__dirname, '../extension', f), 'utf8')));
 load('geo.js', 'fit.js', 'ride.js', 'link.js', 'heart.js', 'power.js', 'controllers.js');
 global.document = {};
-load('hud.js', 'buttons.js', 'gears.js');
+load('hud.js', 'buttons.js', 'gears.js', 'crank.js', 'legs.js');
 
 // Heart rate: 8 bits, 16 bits, contact lost, zero value
 const heart = (...bytes) => __watthattan.heart.parseHeartRate(new DataView(new Uint8Array(bytes).buffer));
@@ -77,6 +77,32 @@ W.settings.buttons = { 1: ['gone', 'view'] }; assert.deepEqual(W.buttons.binding
 assert(W.buttons.DEVICES.every((d) => Object.keys(d.buttons).every((id) => W.buttons.DEFAULTS[id]))); assert(![3, 4, 9, 10].some((bit) => bit in W.buttons.DEVICES[0].buttons));
 W.trainer.hasGears = true; assert.equal(W.gears.active, false, 'never with a bike that has gears');
 
+// Pedaling: a rider whose crank passes the pedals' sensor at an angle the extension does not know
+{
+  const { crank, legs } = W;
+  const near = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))), track = crank.tracker(), DT = 1 / 60, SENSOR = 2.1; let real = 0, seconds = 0, turns = 65530, at = 60, sent = 0; now = 5000;
+  const from = { rpm: 0, track }, ride = (length, rpm) => { let worst = 0; for (let t = 0; t < length; t += DT) {
+    const before = Math.floor((real - SENSOR) / (2 * Math.PI)); real += (rpm / 60) * 2 * Math.PI * DT; seconds += DT; now += DT * 1000; from.rpm = Math.round(rpm * 2) / 2;
+    if (Math.floor((real - SENSOR) / (2 * Math.PI)) > before) { turns = (turns + 1) & 0xffff; at = seconds + 60 - ((((real - SENSOR) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) / ((rpm / 60) * 2 * Math.PI); }
+    if (seconds - sent > 0.25) { sent = seconds; track.add({ turns, time: Math.round(at * 1024) & 0xffff }, now + 40 + 60 * Math.abs(Math.sin(seconds * 7))); }
+    crank.step(DT, now, from); worst = Math.max(worst, near(crank.angle, real)); } return worst; };
+  ride(10, 85); while (near(real, Math.PI / 2) > 0.08) ride(DT, 85);
+  crank.align(); ride(10, 85); assert(ride(30, 85.2) < 0.35, 'stays with the rider'); ride(8, 60); assert(ride(20, 60) < 0.35, 'and at another cadence');
+  ride(2, 0); const stopped = crank.angle; ride(1, 0); assert(near(stopped, crank.angle) < 1e-2, 'stops with the rider'); real -= 2; ride(12, 95); assert(ride(20, 95) < 0.4, 'found again after pedaling backwards');
+  const saved = W.settings.pedalAngle; crank.step(DT, now, { rpm: 90, track: null }); crank.align(); assert.equal(W.settings.pedalAngle, saved, 'a cadence alone has no position');
+  // Exact turns at 90 rpm, 20 frames per second: the avatar must not be ahead by a frame, 27 degrees here
+  { let t = 0; const exact = { rpm: 90, track: { since: () => t % (60 / 90), lag: 0 } }; W.settings.pedalAngle = 0; for (; t < 15; t += 0.05) crank.step(0.05, t * 1000, exact); assert(near(crank.angle, ((t - 0.05) * 90 * 2 * Math.PI) / 60) < 0.02, 'in step even with slow frames'); W.settings.pedalAngle = saved; }
+  // Parts and feet: from the game's angle to the rider's
+  const c = Math.cos(0.4), s = Math.sin(0.4), world = [c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 100, 5, -300, 1], spun = (a) => { const [r1, r2] = [Math.cos(a), Math.sin(a)], e = [...world]; for (let i = 0; i < 3; i++) { e[4 + i] = world[4 + i] * r1 - world[8 + i] * r2; e[8 + i] = world[4 + i] * r2 + world[8 + i] * r1; } return { elements: e }; };
+  crank.move('frame', { elements: world }); const shown = crank.move('crank', spun(0.7)).elements; spun(crank.angle).elements.slice(0, 12).forEach((v, i) => assert(Math.abs(v - shown[i]) < 1e-9)); assert(crank.turned);
+  crank.move('pedalR', spun(0.1)); crank.move('pedalL', spun(0.1));
+  const bones = [['thigh', 0.9, 0.45], ['calf', 0.62, 0.05], ['foot', 0.27, 0.16], ['ball', 0.145, 0.055]].map(([name, y, z]) => ({ name: `${name}_r`, y, z })), [{ from: old, to }] = crank.feet.slice(1), size = (a, b) => Math.hypot(...a.map((v, i) => v - b[i])), flat = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+  const leg = bones.map(({ name, y, z }) => (name === 'ball_r' ? [...flat, ...old] : [...flat, 0.15, y, z])), moved = legs.pedal(leg, bones, [crank.feet[1]]), spot = (list, i) => list[i].slice(9);
+  assert(size(spot(moved, 3), to) < 1e-6, 'the foot is on the pedal'); for (const i of [1, 2, 3]) assert(Math.abs(size(spot(moved, i), spot(moved, i - 1)) - size(spot(leg, i), spot(leg, i - 1))) < 1e-6, 'the leg keeps its length');
+  const ground = leg.map((m, i) => (i === 3 ? [...flat, 0.3, 0.03, 0.1] : m)); assert.deepEqual(legs.pedal(ground, bones, [crank.feet[1]]), ground, 'a foot on the ground stays there');
+  for (let i = 0; i < 300; i++) crank.step(DT, now, null); const own = spun(0.7); crank.move('frame', { elements: world }); assert.equal(crank.move('crank', own), own, 'without a cadence, the game pedals'); assert(!crank.turned);
+}
+
 const roll = (seconds, watts, from = 0, bpm = null, speed = 5) => { for (let i = 0; i < seconds * 10; i++) { clock += 100; const s = from + i / 10; __watthattan.ride.record(0.1, { x: 5 * s, y: 10 + 5 * Math.sin(s / 60), z: 0 }, speed, watts, watts ? 85 : 0, bpm); } };
 let { ride } = __watthattan;
 roll(5, 0); assert.equal(ride.points.length, 0, 'nothing before the first pedal stroke');
@@ -93,3 +119,4 @@ assert.equal(ride.duration, 0, 'an old ride is archived'); assert.equal(JSON.par
 store.set('watthattan-derniere', store.get('watthattan-last-ride')); store.delete('watthattan-last-ride'); load('ride.js');
 assert(__watthattan.ride.hasLast && !store.has('watthattan-derniere'), 'a ride saved before 0.9.0 is moved over');
 console.log('ok', ride.fileName, file.length, 'bytes');
+process.exit(0); // legs.js keeps waiting for the city

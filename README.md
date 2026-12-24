@@ -10,6 +10,7 @@ Ride through Manhattan on a real indoor bike. WattHattan is a Chrome extension t
 - Bluetooth power pedals can supply the watts instead of the bike.
 - The screen shows power, cadence, heart rate, speed, distance, elevation gain, time, slope and gear.
 - Speed and distance can be shown in kilometers or miles.
+- The rider on screen pedals at your cadence, and in step with your feet if you have power pedals.
 - A map of New York can be shown on a second screen.
 - Each ride can be saved as a FIT file, ready to upload to Strava.
 
@@ -51,6 +52,20 @@ The Kickr Bike reports the gear position, not the number of teeth: `2–13` mean
 Any trainer that follows the standard Bluetooth profile (FTMS, service `1826`) should connect with the same **Connect** button. The extension reads its watts and cadence and sends it the game's slope, so the trainer sets the resistance itself. The trainer must support FTMS simulation mode. A trainer that only has ANT+ or a brand-specific Bluetooth protocol does not work.
 
 This has been checked with a simulated trainer, not with a real one other than the Kickr Bike Shift.
+
+## Pedaling
+
+The rider on screen turns the pedals at the cadence sent by the trainer, or by the power pedals if they are connected, and stops when you stop.
+
+With a trainer alone, only the pace is right: a cadence does not tell where the feet are, and they may move or turn backwards during a stop.
+
+Power pedals also date each crank turn. This puts the rider's feet in step with yours, and again after each stop, from the first turn or two. Tell the extension once where your feet are:
+
+1. In **⚙**, **Buttons** > **Change**, set the **Press** of a free button to **Align pedals** and leave its long press on **Nothing**.
+2. Pedal steadily for about ten seconds with the power pedals connected.
+3. Press the button when your right foot is at the bottom.
+
+The position is remembered. Press again if the feet get out of step or if you change pedals. This has been checked with simulated pedals only. In **Simulate** mode, the game turns the pedals by itself.
 
 ## Heart rate
 
@@ -110,7 +125,7 @@ The trainer must accept the game's slope: see [Other smart trainers](#other-smar
 
 In **⚙**, **Buttons** > **Change** sets what each button does when pressed, and when held for 0.6 s. Pressing a button lights up its line. The choices are remembered.
 
-Actions: steer left or right, brake, look up or down, gear up or down, hop, change view, bell, city map, or nothing. Steering, braking and looking last as long as the button is held. When a button has a long press, its short action starts on release.
+Actions: steer left or right, brake, look up or down, gear up or down, hop, change view, bell, city map, [align pedals](#pedaling), or nothing. Steering, braking and looking last as long as the button is held. When a button has a long press, its short action starts on release.
 
 These are the defaults. The brake levers and paddles are fixed, and the four shift levers of the Kickr Bike keep changing its own gears.
 

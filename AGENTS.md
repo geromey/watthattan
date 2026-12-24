@@ -26,6 +26,7 @@ The files in `test/windows/` go in `%LOCALAPPDATA%\Temp\watthattan-test`, along 
 .\cdp.ps1 -Js .\fake-trainer.js                                       # 22 "ok" checks with a fake Kickr
 .\cdp.ps1 -Allow -Page *bikenyc* -Js .\ride-map.js -Click map -Then .\ride-map.js   # or: map and FIT file, with two screens
 .\cdp.ps1 -Js .\accessories.js                                        # or: fake pedals and fake Zwift Play, without a trainer
+.\cdp.ps1 -Js .\crank.js                                              # or: the avatar's pedaling against a fake bike's cranks
 .\real-trainer.ps1                                                    # or: connection to the real Kickr, switched on
 .\real-accessories.ps1                                                # or: real pedals and Zwift Play, awake
 .\stop.ps1                                                            # closes this Chrome
@@ -47,9 +48,11 @@ For the city map, open the address without `?ride=1`, which disables it, then ru
 - **December 24, 2026** — Version 0.9.0. Whole project translated into English, decimal point everywhere, choice between kilometers and miles. Tested in the game on Linux: fake Kickr, units and menu fields in a French Chrome. The city map, the second-screen map and the accessories have not been fully retested since the translation.
 - **December 24, 2026** — Version 0.10.0. New display, a single sign centered on the speed, and new menu, now in `extension/menu.js`: one line per device with its state. Gear and teeth fields shown only with a bike that reports its gear. Plain FTMS trainer accepted without a warning. `game`, `accessories`, `ride` and `map` tests passed on Windows with fake devices, including the second-screen map.
 - **December 24, 2026** — Version 0.11.0. Virtual shifting for trainers without gears, page to map the Kickr Bike Shift and Zwift Play buttons, long presses, look up and down. `game`, `accessories` and `map` tests passed on Linux with fake devices, and `ride` except for the second screen. Not yet run on Windows, nor with a real trainer.
+- **December 24, 2026** — Version 0.12.0. The avatar pedals at the rider's cadence, in `extension/crank.js` and `legs.js`. With power pedals, it is also in step with the rider's feet after **Align pedals**. The Kickr gives the cadence only, by choice. `crank`, `game` and `accessories` tests passed on Linux with fake devices: exact cadence from 60 to 100 rpm, feet on the pedals. Once aligned at 90 rpm, the avatar is within 8° of the fake rider from 80 to 100 rpm, including after pedaling backwards during a stop, and within 17° at 60 rpm: the Bluetooth delay, learned with the alignment, weighs differently at another cadence. Not yet pedaled on a real bike, nor run on Windows.
 
 ## To do
 
+- Pedal with the real power pedals and **Align pedals** set: check that the avatar stays in step, then again after a stop, after pedaling backwards and at another cadence.
 - Connect the real Zwift Play controllers in Chrome: they were asleep during the test. Confirm the paddle direction and the button order.
 - Connect a real FTMS trainer other than the Kickr Bike Shift: check watts, cadence and resistance. Try virtual shifting on it: feel of each gear, and whether the trainer accepts an air drag of 0.
 - Pedal with the real power pedals: compare watts and cadence with the bike.

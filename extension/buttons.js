@@ -11,6 +11,7 @@
     lookUp: { label: 'Look up', hold: true }, lookDown: { label: 'Look down', hold: true },
     gearUp: { label: 'Gear up', gear: 1 }, gearDown: { label: 'Gear down', gear: -1 },
     hop: { label: 'Hop', pad: 0 }, view: { label: 'Change view', pad: 3 }, bell: { label: 'Bell', pad: 13 }, map: { label: 'City map', key: 'KeyM' },
+    align: { label: 'Align pedals', legs: true },
   };
   // Bike buttons are numbered by their bit. Its four shift levers are left out: they change the bike's own gears.
   const DEVICES = [
@@ -35,9 +36,10 @@
   };
 
   function fire(name) {
-    const { pad, key, gear } = ACTIONS[name];
+    const { pad, key, gear, legs } = ACTIONS[name];
     if (pad !== undefined) pulses.set(pad, performance.now() + PULSE);
     if (gear) W.gears.shift(gear);
+    if (legs) W.crank.align();
     if (key) setTimeout(() => { // outside the current frame's computation
       for (const type of ['keydown', 'keyup']) window.dispatchEvent(new KeyboardEvent(type, { code: key, bubbles: true, cancelable: true }));
     });

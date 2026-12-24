@@ -4,6 +4,7 @@
   const W = window.__watthattan;
   const SERVICE = 0x1818, MEASURE = 0x2a63;
   const SILENCE = 4000, STOPPED = 3000; // ms: silent sensor; crank not moving
+  let track = null; // position of the crank, see crank.js
   let name = '', watts = 0, cadence = 0, at = -Infinity, crank = null, turnedAt = 0;
 
   // Flags (16 bits), watts, then depending on the flags: balance, torque, wheel revolutions, crank revolutions.
@@ -27,6 +28,7 @@
     const now = performance.now(), data = parsePower(view);
     watts = Math.max(0, data.watts); at = now;
     if (!data.crank) return;
+    (track ??= W.crank.tracker()).add(data.crank, now);
     if (crank && data.crank.turns !== crank.turns) {
       const value = cadenceBetween(crank, data.crank);
       cadence = now - turnedAt < STOPPED && value < 250 ? value : 0;      // first turn after a stop: not reliable yet
@@ -44,7 +46,7 @@
   async function connect() {
     try {
       // The Kickr also offers this service: keep it out of the list.
-      const device = await W.link({ filters: [{ services: [SERVICE] }], exclusionFilters: [{ namePrefix: 'KICKR' }] }, listen, () => { watts = cadence = 0; at = -Infinity; crank = null; });
+      const device = await W.link({ filters: [{ services: [SERVICE] }], exclusionFilters: [{ namePrefix: 'KICKR' }] }, listen, () => { watts = cadence = 0; at = -Infinity; crank = null; track?.reset(); });
       name = device.name || 'connected';
       return '';
     } catch (error) {
@@ -59,5 +61,6 @@
     get fresh() { return performance.now() - at < SILENCE; },
     get watts() { return watts; },
     get cadence() { return cadence; },
+    get track() { return track; }, // null while no crank turns are received
   };
 })();

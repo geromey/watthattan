@@ -32,6 +32,23 @@ The game reads `navigator.getGamepads()` and uses the first gamepad of type `sta
 | Buttons 0, 3, 13 | Hop, view, bell |
 | `M` key | City map. At street level, gamepad button 8 does not open it, despite the help screen |
 
+## Rider and bike
+
+Observed on December 24, 2026. The extension stores none of the game's data.
+
+- The scene holds an object named `rider`. Its children are `rider.figure.near`, `.far`, `.arms` (seen from the rider's own eyes) and `.shadow`, then `rider.hair` and `rider.hair.fine`.
+- `userData.bones` of the hair gives the skeleton and its rest position.
+- `ctx.props.moving(name, levels, count)` shows moving parts. The player's bike uses `bike.frame`, `.steer`, `.crank`, `.chain`, `.pedalR`, `.pedalL`, `.wheelF` and `.wheelR`, with the material `bike.body`.
+- The game computes the skeleton at each frame, in the bike's axes, then calls `take()` on `userData.bones` to send it to the graphics card.
+
+## Pedaling
+
+- The game turns the cranks from its own speed, limited to 1.5 to 6.3 m/s, times 0.42 / 0.34 and the pedaling effort: 74 rpm at most. Without effort, it brings them level.
+- Crank angle: 0 with the right pedal in front, a quarter turn with the right pedal at the bottom. Crank length 0.17 m, pedals at `x` ±0.166. The chain moves by 0.072 m per radian, one link being 0.0254 m.
+- At each frame, the parts of the bike are placed before the skeleton. The extension reads the game's angle from `bike.crank`, turns the cranks, chain and pedals to the rider's angle, then moves the feet and bends the legs in `take()`. A foot away from its pedal stays where the game puts it.
+- `rider.crank` and `rider.pedalling` drive the sounds of chain and freewheel. The extension replaces them with the rider's own.
+- The slight sway of the hips and head still follows the game's angle, which is out of reach.
+
 ## From watts to speed
 
 The extension computes a speed from watts, weight, air drag, rolling resistance and slope. It then converts it into a trigger value.

@@ -16,6 +16,8 @@ Example: `23 00 84 00 5e 88 01 72 d8`
 | `88 01` | 392 crank revolutions since power-on |
 | `72 d8` | Time of the last revolution, in 1/1024 s |
 
+The time of the last revolution marks one crank angle per turn, which the extension uses to place the avatar's feet. The angle itself is not sent, hence the **Align pedals** button. Not checked yet on the real pedals: that a turn is always counted at the same angle, including after pedaling backwards. According to [Favero](https://cycling.favero.com/en/faq), the angles of its pedaling analysis are only sent over ANT+, which a web page cannot receive.
+
 On this pair, only the left pedal advertises service `1818`, so the extension connects to that one. The Kickr Bike also advertises this service: the extension keeps it out of the list.
 
 ## Zwift Play

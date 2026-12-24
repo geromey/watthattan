@@ -1,53 +1,59 @@
 # AGENTS.md — WattHattan
 
-Extension Chrome sans compilation. Seule dépendance : MapLibre, chargée par la carte à l'ouverture, avec version figée et empreinte de contrôle. Lire le [README](README.md) pour l'usage. Répondre et documenter en français ; noms de fichiers et de fonctions en anglais.
+Chrome extension with no build step. Only dependency: MapLibre, loaded by the map when it opens, with a pinned version and an integrity hash. Read the [README](README.md) for usage. The whole project is in English: interface, documentation, comments, file and function names, commit messages.
 
-## Règles
+## Rules
 
-- Ne pas copier le code du jeu dans ce dépôt. Décrire seulement ce dont l'extension a besoin dans [docs/bike-around-nyc.md](docs/bike-around-nyc.md).
-- Ne pas supposer les signaux du vélo : ils sont relevés dans [docs/kickr-bike-shift.md](docs/kickr-bike-shift.md) et [docs/accessoires.md](docs/accessoires.md). Compléter ces fichiers avec les trames brutes.
-- Une commande de pente agit sur un vrai vélo. Rester entre 0 et 2 % pour un essai et revenir à 0 % ensuite.
-- Le projet est destiné à être public. Garder adresses, noms de machines, chemins personnels et identifiants d'appareils dans `local/`, ignoré par Git. S'il existe, lire `local/NOTES.md`.
-- Ne pas utiliser `tile.openstreetmap.org` : ce service a bloqué l'extension (erreur 403), qui ne s'identifie pas comme ses règles l'exigent. OpenFreeMap autorise cet usage.
-- Aucune publication, ni choix de licence, sans demande explicite.
+- Do not copy the game's code into this repository. Only describe what the extension needs in [docs/bike-around-nyc.md](docs/bike-around-nyc.md).
+- Do not guess the bike's signals: they are recorded in [docs/kickr-bike-shift.md](docs/kickr-bike-shift.md) and [docs/accessories.md](docs/accessories.md). Add raw frames to these files.
+- A slope command acts on a real bike. Stay between 0 and 2% for a test and return to 0% afterwards.
+- Display decimals with a point, never a comma, whatever the browser's language. This is why the number fields in the menu are text fields: `type="number"` follows the browser's language.
+- Style sheets go through `W.addStyle`, in `extension/hud.js`. Prefix every class with `wh-`: the game styles names as common as `.row` and `.on`. No blur or shadow over the game: it is already demanding for the graphics card.
+- Compute and store in metric units. Convert only for display, in `extension/hud.js`.
+- The project is public. Keep addresses, machine names, personal paths and device identifiers in `local/`, which Git ignores. If it exists, read `local/NOTES.md`.
+- Do not use `tile.openstreetmap.org`: this service blocked the extension (error 403), which does not identify itself as its rules require. OpenFreeMap allows this use.
+- No publication and no choice of license without an explicit request.
 
-## Tester
+## Testing
 
-`node test/unit.js` contrôle coordonnées, enregistrement et fichier FIT sans navigateur. `node test/unit.js essai.fit` garde le fichier, à relire avec un autre outil comme `garmin-fit-sdk`.
+`node test/unit.js` checks coordinates, units, recording and the FIT file without a browser. `node test/unit.js test.fit` keeps the file, to be read back with another tool such as `garmin-fit-sdk`.
 
-Les fichiers de `test/windows/` se placent dans `%LOCALAPPDATA%\Temp\watthattan-test`, avec le dossier `extension` et les fichiers `test/*.js`. Depuis ce dossier :
+The files in `test/windows/` go in `%LOCALAPPDATA%\Temp\watthattan-test`, along with the `extension` folder and the `test/*.js` files. From that folder:
 
 ```powershell
-.\launch.ps1                                                          # ouvre un Chrome de test isolé
-.\cdp.ps1 -Open https://bikenyc.netlify.app/?ride=1 -Js .\ready.js    # charge le jeu et l'extension
-.\cdp.ps1 -Js .\fake-trainer.js                                       # 18 contrôles « ok » avec un faux Kickr
-.\cdp.ps1 -Allow -Page *bikenyc* -Js .\ride-map.js -Click Carte -Then .\ride-map.js   # ou : carte et fichier FIT, avec deux écrans
-.\cdp.ps1 -Js .\accessories.js                                        # ou : fausses pédales et fausses Zwift Play, sans home trainer
-.\real-trainer.ps1                                                    # ou : connexion au vrai Kickr allumé
-.\real-accessories.ps1                                                # ou : vraies pédales et Zwift Play, réveillées
-.\stop.ps1                                                            # ferme ce Chrome
+.\launch.ps1                                                          # opens an isolated test Chrome
+.\cdp.ps1 -Open https://bikenyc.netlify.app/?ride=1 -Js .\ready.js    # loads the game and the extension
+.\cdp.ps1 -Js .\fake-trainer.js                                       # 22 "ok" checks with a fake Kickr
+.\cdp.ps1 -Allow -Page *bikenyc* -Js .\ride-map.js -Click map -Then .\ride-map.js   # or: map and FIT file, with two screens
+.\cdp.ps1 -Js .\accessories.js                                        # or: fake pedals and fake Zwift Play, without a trainer
+.\real-trainer.ps1                                                    # or: connection to the real Kickr, switched on
+.\real-accessories.ps1                                                # or: real pedals and Zwift Play, awake
+.\stop.ps1                                                            # closes this Chrome
 ```
 
-Pour le plan, ouvrir l'adresse sans `?ride=1`, qui le désactive, puis lancer `city-map.js` : `ok` doit valoir `true`. Utiliser un Chrome neuf par test. Un clic fait par script expire et n'ouvre pas la carte : `-Click` envoie un vrai clic.
+For the city map, open the address without `?ride=1`, which disables it, then run `city-map.js`: `ok` must be `true`. Use a fresh Chrome for each test. A scripted click expires and does not open the second-screen map: `-Click` sends a real click on the button with this `name`. The tests find the menu buttons by `name`, not by their text.
 
 ## Installation
 
-`Extensions.loadUnpacked` (protocole DevTools) charge l'extension seulement jusqu'à la fermeture de Chrome. L'installateur passe donc par la page `chrome://extensions`.
+`Extensions.loadUnpacked` (DevTools protocol) loads the extension only until Chrome closes. The installer therefore goes through the `chrome://extensions` page.
 
-## Fait
+## Done
 
-- **23 décembre 2026** — Version 0.4.0. Watts, pente, direction, freins, saut, vue, sonnette et plan testés dans le jeu avec un faux Kickr. Vrai Kickr connecté dans Chrome sous Windows : données reçues et pente acceptée. Installation dédiée vérifiée après redémarrage de Chrome.
+- **December 23, 2026** — Version 0.4.0. Watts, slope, steering, brakes, hop, view, bell and city map tested in the game with a fake Kickr. Real Kickr connected in Chrome on Windows: data received and slope accepted. Dedicated installation checked after restarting Chrome.
+- **December 23, 2026** — Version 0.5.0. Map and FIT file tested in the game with a fake Kickr: full-screen map on the other screen, same street as in the game, 144 frames/s. File read back without errors by the Garmin SDK and `fitparse`.
+- **December 24, 2026** — Version 0.6.0. Speedometer and Bluetooth heart rate, tested in the game with a fake sensor: display, dropout, automatic reconnection and FIT file.
+- **December 24, 2026** — Version 0.7.0. Race-style display, ⚙ menu and gear. Gear position recorded on the real bike; display tested in the game with those frames. Real heart rate sensor and real Kickr seen connected in 0.6.0.
+- **December 24, 2026** — Version 0.8.0. Power pedals and Zwift Play controllers, tested in the game with fake devices. Real frames from both controllers and the pedal decoded. Real Assioma pedal connected in Chrome, while stationary. The ⚙ button no longer covers "Pause".
+- **December 24, 2026** — Version 0.9.0. Whole project translated into English, decimal point everywhere, choice between kilometers and miles. Tested in the game on Linux: fake Kickr, units and menu fields in a French Chrome. The city map, the second-screen map and the accessories have not been fully retested since the translation.
+- **December 24, 2026** — Version 0.10.0. New display, a single sign centered on the speed, and new menu, now in `extension/menu.js`: one line per device with its state. Gear and teeth fields shown only with a bike that reports its gear. Plain FTMS trainer accepted without a warning. `game`, `accessories`, `ride` and `map` tests passed on Windows with fake devices, including the second-screen map.
+- **December 24, 2026** — Version 0.11.0. Virtual shifting for trainers without gears, page to map the Kickr Bike Shift and Zwift Play buttons, long presses, look up and down. `game`, `accessories` and `map` tests passed on Linux with fake devices, and `ride` except for the second screen. Not yet run on Windows, nor with a real trainer.
 
-- **23 décembre 2026** — Version 0.5.0. Carte et fichier FIT testés dans le jeu avec un faux Kickr : carte plein écran sur l'autre écran, même rue que dans le jeu, 144 images/s. Fichier relu sans erreur par le SDK Garmin et `fitparse`.
-- **24 décembre 2026** — Version 0.6.0. Compteur de vitesse et cardio Bluetooth, testés dans le jeu avec un faux capteur : affichage, coupure, reprise automatique et fichier FIT.
-- **24 décembre 2026** — Version 0.7.0. Affichage façon course, menu ⚙ et braquet. Position du braquet relevée sur le vrai vélo ; affichage testé dans le jeu avec ces trames. Vrai cardio et vrai Kickr vus connectés en 0.6.0.
-- **24 décembre 2026** — Version 0.8.0. Pédales de puissance et manettes Zwift Play, testées dans le jeu avec de faux appareils. Vraies trames des deux manettes et de la pédale décodées. Vraie pédale Assioma reliée dans Chrome, à l'arrêt. Le bouton ⚙ ne recouvre plus « Pause ».
+## To do
 
-## À faire
-
-- Relier les vraies Zwift Play dans Chrome : elles dormaient pendant l'essai. Confirmer le sens des palettes et l'ordre des boutons.
-- Pédaler avec les vraies pédales de puissance : comparer watts et cadence avec le vélo.
-- Première sortie en pédalant : contrôler watts, cadence, résistance en côte, force des virages et des freins.
-- Déposer un fichier FIT sur Strava : contrôler le type « virtuel », le tracé et le dénivelé.
-- Vérifier la demande d'autorisation de la carte au premier clic ; le test l'accorde d'avance.
-- Vérifier les vrais appuis de boutons dans le jeu. Les tests rejouent les trames relevées sur le vélo.
+- Connect the real Zwift Play controllers in Chrome: they were asleep during the test. Confirm the paddle direction and the button order.
+- Connect a real FTMS trainer other than the Kickr Bike Shift: check watts, cadence and resistance. Try virtual shifting on it: feel of each gear, and whether the trainer accepts an air drag of 0.
+- Pedal with the real power pedals: compare watts and cadence with the bike.
+- First pedaled ride: check watts, cadence, resistance on hills, steering and braking strength.
+- Upload a FIT file to Strava: check the "virtual" type, the track and the elevation gain.
+- Check the map's permission request on the first click; the test grants it in advance.
+- Check real button presses in the game. The tests replay frames recorded on the bike.

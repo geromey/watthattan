@@ -1,4 +1,4 @@
-﻿# Appelé par install_windows.ps1, dans la session du bureau : remplit la boîte « choisir un dossier » du Chrome dédié.
+﻿# Called by install_windows.ps1, in the desktop session: fills in the dedicated Chrome's "select a folder" dialog.
 param([string]$Folder,[string]$Log)
 $ErrorActionPreference='Stop'
 try {
@@ -17,14 +17,14 @@ try {
     $dialog=$ui::RootElement.FindAll($scope::Children,[Windows.Automation.Condition]::TrueCondition) |
       ? { $mine -contains $_.Current.ProcessId } | % { $_.FindFirst($scope::Subtree,$isDialog) } | select -First 1
   }
-  if(-not $dialog){ throw 'boîte de dialogue introuvable' }
+  if(-not $dialog){ throw 'dialog not found' }
   Start-Sleep -Milliseconds 700
   $window=[IntPtr]$dialog.Current.NativeWindowHandle
-  $field=[WattHattan.Native]::GetDlgItem($window,1152)  # champ « Dossier »
-  $button=[WattHattan.Native]::GetDlgItem($window,1)    # bouton « Sélectionner un dossier »
-  if($field -eq [IntPtr]::Zero -or $button -eq [IntPtr]::Zero){ throw 'champs de la boîte introuvables' }
+  $field=[WattHattan.Native]::GetDlgItem($window,1152)  # "Folder" field
+  $button=[WattHattan.Native]::GetDlgItem($window,1)    # "Select Folder" button
+  if($field -eq [IntPtr]::Zero -or $button -eq [IntPtr]::Zero){ throw 'dialog fields not found' }
   [void][WattHattan.Native]::SendMessage($field,0x000C,[IntPtr]::Zero,$Folder)              # WM_SETTEXT
   Start-Sleep -Milliseconds 300
   [void][WattHattan.Native]::PostMessage($button,0x00F5,[IntPtr]::Zero,[IntPtr]::Zero)      # BM_CLICK
-  'dossier choisi' | Set-Content $Log -Encoding UTF8
-} catch { "échec : $_" | Set-Content $Log -Encoding UTF8 }
+  'folder selected' | Set-Content $Log -Encoding UTF8
+} catch { "failed: $_" | Set-Content $Log -Encoding UTF8 }

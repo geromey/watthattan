@@ -1,9 +1,9 @@
-// Liaison Bluetooth des accessoires : choix dans Chrome, écoute, puis reprise automatique après une coupure.
+// Bluetooth link for accessories: selection in Chrome, listening, then automatic reconnection after a dropout.
 (() => {
   'use strict';
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-  // listen(serveur) s'abonne aux mesures ; lost() est appelé à chaque coupure. Renvoie l'appareil choisi.
+  // listen(server) subscribes to the readings; lost() is called on every dropout. Returns the selected device.
   window.__watthattan.link = async (request, listen, lost) => {
     const device = await navigator.bluetooth.requestDevice(request);
     const open = async () => {
@@ -22,5 +22,5 @@
     });
     return device;
   };
-  window.__watthattan.linkError = (name, error) => (error.name === 'NotFoundError' ? `${name} : aucun appareil choisi` : `${name}, échec : ${error.message}`);
+  window.__watthattan.linkError = (error) => (error.name === 'NotFoundError' ? 'No device selected' : `Failed: ${error.message}`);
 })();

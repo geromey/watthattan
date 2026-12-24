@@ -1,5 +1,5 @@
-# Relie le Chrome de test aux vraies pédales de puissance et aux deux Zwift Play, puis affiche ce que l'extension reçoit.
-# À lancer après cdp.ps1 -Open, manettes réveillées.
+# Connects the test Chrome to the real power pedals and both Zwift Play controllers, then prints what the extension receives.
+# Run after cdp.ps1 -Open, with the controllers awake.
 param([string]$Pedals='ASSIOMA*', [int]$Listen=15)
 $ErrorActionPreference='Stop'; [Console]::OutputEncoding=[Text.Encoding]::UTF8
 $t=(Invoke-RestMethod 'http://127.0.0.1:9333/json/list') | ? { $_.type -eq 'page' -and $_.url -like '*bikenyc*' } | select -First 1
@@ -11,15 +11,15 @@ function Recv { $ms=New-Object IO.MemoryStream; do { $r=$ws.ReceiveAsync((New-Ob
 function Eval($js){ $id=Send 'Runtime.evaluate' @{expression=$js;userGesture=$true;awaitPromise=$true;returnByValue=$true}; do { $o=Recv } until($o.id -eq $id); $o.result.result.value }
 [void](Send 'DeviceAccess.enable' @{})
 $used=@()
-foreach($step in @(@('Puissance',$Pedals),@('Zwift Play','Zwift Play*'),@('Zwift Play','Zwift Play*'))){
+foreach($step in @(@('power',$Pedals),@('play','Zwift Play*'),@('play','Zwift Play*'))){
   $script:prompt=$null; $chosen=$null
-  [void](Eval "[...document.querySelectorAll('#watthattan button')].find(b=>b.textContent==='$($step[0])').click()")
+  [void](Eval "[...document.querySelectorAll('#watthattan button')].find(b=>b.name==='$($step[0])').click()")
   $end=(Get-Date).AddSeconds(20)
   while(-not $chosen -and (Get-Date) -lt $end){
     if($script:prompt){ $chosen=$script:prompt.devices | ? { $_.name -like $step[1] -and $used -notcontains $_.id } | select -First 1 }
     if(-not $chosen){ [void](Eval 'new Promise(r=>setTimeout(r,500))') } }
-  if($chosen){ $used+=$chosen.id; "$($step[0]) : choisi $($chosen.name)"; [void](Send 'DeviceAccess.selectPrompt' @{id=$script:prompt.id;deviceId=$chosen.id}) }
-  else { "$($step[0]) : aucun appareil"; if($script:prompt){ [void](Send 'DeviceAccess.cancelPrompt' @{id=$script:prompt.id}) } }
+  if($chosen){ $used+=$chosen.id; "$($step[0]): selected $($chosen.name)"; [void](Send 'DeviceAccess.selectPrompt' @{id=$script:prompt.id;deviceId=$chosen.id}) }
+  else { "$($step[0]): no device"; if($script:prompt){ [void](Send 'DeviceAccess.cancelPrompt' @{id=$script:prompt.id}) } }
   [void](Eval 'new Promise(r=>setTimeout(r,6000))')
 }
-Eval "(async()=>{const W=window.__watthattan,seen=new Set(),press=W.press;W.press=(id)=>{seen.add(id);press(id)};let watts=0,left=0,right=0,brake=0;for(let i=0;i<$($Listen*20);i++){await new Promise(r=>setTimeout(r,50));watts=Math.max(watts,W.power.watts||0);left=Math.min(left,W.controllers.steer);right=Math.max(right,W.controllers.steer);brake=Math.max(brake,W.controllers.brake)}W.press=press;return JSON.stringify({pedales:W.power.name,liees:W.power.connected,recentes:W.power.fresh,watts,cadence:W.power.cadence,manettes:W.controllers.count,boutons:[...seen],gauche:left,droite:right,frein:brake,menu:document.getElementById('watthattan').innerText.split('\n').slice(-8)})})()"
+Eval "(async()=>{const W=window.__watthattan,seen=new Set(),press=W.press;W.press=(id)=>{seen.add(id);press(id)};let watts=0,left=0,right=0,brake=0;for(let i=0;i<$($Listen*20);i++){await new Promise(r=>setTimeout(r,50));watts=Math.max(watts,W.power.watts||0);left=Math.min(left,W.controllers.steer);right=Math.max(right,W.controllers.steer);brake=Math.max(brake,W.controllers.brake)}W.press=press;return JSON.stringify({pedals:W.power.name,connected:W.power.connected,fresh:W.power.fresh,watts,cadence:W.power.cadence,controllers:W.controllers.count,buttons:[...seen],left,right,brake,menu:document.getElementById('watthattan').innerText.split('\n').slice(0,14)})})()"

@@ -1,15 +1,15 @@
-// Écrit une sortie au format FIT (Garmin), que Strava accepte.
+// Writes a ride as a FIT (Garmin) file, which Strava accepts.
 (() => {
   'use strict';
-  const EPOCH = 631065600; // le temps FIT commence le 31 décembre 1989
-  const DEVELOPMENT = 255; // fabricant réservé aux projets sans numéro officiel
+  const EPOCH = 631065600; // FIT time starts on December 31, 1989
+  const DEVELOPMENT = 255; // manufacturer reserved for projects without an official number
   const CYCLING = 2, VIRTUAL = 58;
-  // Types FIT : code, taille, écriture, valeur « absente »
+  // FIT types: code, size, writer, "missing" value
   const T = {
     enum: [0x00, 1, 'setUint8', 0xff], u8: [0x02, 1, 'setUint8', 0xff], u16: [0x84, 2, 'setUint16', 0xffff],
     s32: [0x85, 4, 'setInt32', 0x7fffffff], u32: [0x86, 4, 'setUint32', 0xffffffff],
   };
-  // Message : numéro FIT, puis [champ, type, nom]. L'ordre donne le numéro local.
+  // Message: FIT number, then [field, type, name]. The order gives the local number.
   const MESSAGES = {
     file: [0, [0, 'enum', 'type'], [1, 'u16', 'manufacturer'], [2, 'u16', 'product'], [4, 'u32', 'created']],
     event: [21, [253, 'u32', 'time'], [0, 'enum', 'event'], [1, 'enum', 'type']],
@@ -31,7 +31,7 @@
     return c;
   }
 
-  // Dénivelé : ignore les variations de moins de 1 m, comme les trottoirs et les sauts.
+  // Elevation gain: ignores changes under 1 m, such as curbs and hops.
   function climbs(altitudes) {
     let ref = altitudes[0], ascent = 0, descent = 0;
     for (const altitude of altitudes) {
@@ -41,8 +41,8 @@
     return { ascent: Math.round(ascent), descent: Math.round(descent) };
   }
 
-  // points : { time (s, Unix), lat, lon (degrés), altitude, distance (m), speed (m/s), power (W), cadence (tr/min), heart (bpm ou null) }
-  // Un trou de plus de 2 s entre deux points devient une pause.
+  // points: { time (s, Unix), lat, lon (degrees), altitude, distance (m), speed (m/s), power (W), cadence (rpm), heart (bpm or null) }
+  // A gap of more than 2 s between two points becomes a pause.
   function encodeFit(points) {
     const out = [], defined = new Set();
     const put = (type, value) => {
@@ -61,7 +61,7 @@
       for (const [, type, key] of fields) put(type, values[key]);
     };
     const degrees = (d) => (d * 2 ** 31) / 180, time = (t) => t - EPOCH;
-    const timer = (t, type) => message('event', { time: time(t), event: 0, type }); // 0 départ, 1 pause, 4 fin
+    const timer = (t, type) => message('event', { time: time(t), event: 0, type }); // 0 start, 1 pause, 4 end
 
     const first = points[0], last = points.at(-1);
     message('file', { type: 4, manufacturer: DEVELOPMENT, product: 1, created: time(first.time) });

@@ -1,4 +1,4 @@
-// Capteur cardiaque Bluetooth standard (service 180D) : ceinture, brassard ou montre qui diffuse le cardio.
+// Standard Bluetooth heart rate sensor (service 180D): chest strap, armband or watch that broadcasts heart rate.
 (() => {
   'use strict';
   const W = window.__watthattan;
@@ -6,7 +6,7 @@
   const SILENCE = 5000; // ms
   let name = '', bpm = null, at = -Infinity;
 
-  // Octet 0 : bit 0 = valeur sur 16 bits ; bits 1 et 2 = contact avec la peau (2 : perdu).
+  // Byte 0: bit 0 = 16-bit value; bits 1 and 2 = skin contact (2: lost).
   function parseHeartRate(view) {
     const flags = view.getUint8(0), value = flags & 1 ? view.getUint16(1, true) : view.getUint8(1);
     return value === 0 || ((flags >> 1) & 3) === 2 ? null : value;
@@ -18,14 +18,14 @@
     await measure.startNotifications();
   }
 
-  // Renvoie un message pour le menu en cas d'échec.
+  // Returns a message for the menu on failure.
   async function connect() {
     try {
       const device = await W.link({ filters: [{ services: [SERVICE] }] }, listen, () => { bpm = null; });
-      name = device.name || 'connecté';
+      name = device.name || 'connected';
       return '';
     } catch (error) {
-      return W.linkError('Cardio', error);
+      return W.linkError(error);
     }
   }
 
@@ -33,6 +33,6 @@
     connect, parseHeartRate,
     get name() { return name; },
     get connected() { return !!name; },
-    get bpm() { return performance.now() - at < SILENCE ? bpm : null; }, // null : pas de mesure récente
+    get bpm() { return performance.now() - at < SILENCE ? bpm : null; }, // null: no recent reading
   };
 })();

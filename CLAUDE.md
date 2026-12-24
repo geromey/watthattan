@@ -1,3 +1,3 @@
-# Consignes pour Claude
+# Instructions for Claude
 
-Lire et appliquer [AGENTS.md](AGENTS.md).
+Read and follow [AGENTS.md](AGENTS.md).

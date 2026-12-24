@@ -1,17 +1,17 @@
-﻿# Installe WattHattan sous Windows : Chrome dédié, extension chargée, carte graphique rapide et raccourci sur le Bureau.
-# Utilise un profil Chrome séparé : le Chrome habituel n'est ni fermé ni modifié.
-# À relancer après un déplacement du dossier. Une simple mise à jour des fichiers ne le demande pas.
+﻿# Installs WattHattan on Windows: dedicated Chrome, extension loaded, fast graphics card and Desktop shortcut.
+# Uses a separate Chrome profile: your usual Chrome is neither closed nor changed.
+# Run it again after moving the folder. Simply updating the files does not require it.
 $ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'
 [Console]::OutputEncoding=[Text.Encoding]::UTF8
 $extension=(Resolve-Path "$PSScriptRoot\..\extension").Path
-$profil="$env:LOCALAPPDATA\WattHattan\chrome"
+$profile_dir="$env:LOCALAPPDATA\WattHattan\chrome"
 $chrome='C:\Program Files\Google\Chrome\Application\chrome.exe'
 $url='https://bikenyc.netlify.app/'
-$common="--user-data-dir=`"$profil`" --force_high_performance_gpu --no-first-run --no-default-browser-check"
+$common="--user-data-dir=`"$profile_dir`" --force_high_performance_gpu --no-first-run --no-default-browser-check"
 $port=9334
 
-function Mine { Get-CimInstance Win32_Process -Filter "Name='chrome.exe'" | ? { $_.CommandLine -like "*$profil*" } }
-function Start-OnDesktop($program,$arguments){ # tâche planifiée : ouvre la fenêtre sur le bureau même depuis SSH
+function Mine { Get-CimInstance Win32_Process -Filter "Name='chrome.exe'" | ? { $_.CommandLine -like "*$profile_dir*" } }
+function Start-OnDesktop($program,$arguments){ # scheduled task: opens the window on the desktop even from SSH
   $p=New-ScheduledTaskPrincipal -UserId "$env:COMPUTERNAME\$env:USERNAME" -LogonType Interactive -RunLevel Limited
   Register-ScheduledTask -TaskName 'watthattan-install' -Action (New-ScheduledTaskAction -Execute $program -Argument $arguments) -Principal $p -Force | Out-Null
   try { Start-ScheduledTask -TaskName 'watthattan-install'; Start-Sleep 3 } finally { Unregister-ScheduledTask -TaskName 'watthattan-install' -Confirm:$false }
@@ -19,7 +19,7 @@ function Start-OnDesktop($program,$arguments){ # tâche planifiée : ouvre la fe
 function Open-Chrome($arguments){
   Start-OnDesktop $chrome $arguments
   for($i=0;$i -lt 20;$i++){ try { return Invoke-RestMethod "http://127.0.0.1:$port/json/version" -TimeoutSec 2 } catch { Start-Sleep 1 } }
-  throw 'Chrome dédié injoignable'
+  throw 'Dedicated Chrome unreachable'
 }
 function Connect($address){ $ws=New-Object Net.WebSockets.ClientWebSocket; $ws.ConnectAsync([Uri]$address,[Threading.CancellationToken]::None).Wait(); $ws }
 $script:id=0
@@ -29,15 +29,15 @@ function Call($ws,$method,$params){
   $ws.SendAsync((New-Object ArraySegment[byte] (,$b)),'Text',$true,$ct).Wait()
   while($true){
     $ms=New-Object IO.MemoryStream
-    do { $r=$ws.ReceiveAsync((New-Object ArraySegment[byte] (,$buf)),$ct).GetAwaiter().GetResult(); if($r.MessageType -eq 'Close'){ throw 'Chrome a fermé la connexion' }; $ms.Write($buf,0,$r.Count) } until($r.EndOfMessage)
+    do { $r=$ws.ReceiveAsync((New-Object ArraySegment[byte] (,$buf)),$ct).GetAwaiter().GetResult(); if($r.MessageType -eq 'Close'){ throw 'Chrome closed the connection' }; $ms.Write($buf,0,$r.Count) } until($r.EndOfMessage)
     $o=[Text.Encoding]::UTF8.GetString($ms.ToArray())|ConvertFrom-Json
-    if($o.id -eq $script:id){ if($o.error){ throw "$method : $($o.error.message)" }; return $o.result }
+    if($o.id -eq $script:id){ if($o.error){ throw "${method}: $($o.error.message)" }; return $o.result }
   }
 }
-function Close-Chrome($address){ # Chrome se ferme sans toujours répondre
+function Close-Chrome($address){ # Chrome closes without always replying
   try { [void](Call (Connect $address) 'Browser.close' @{}) } catch {}
   for($i=0;$i -lt 20 -and (Mine);$i++){ Start-Sleep -Milliseconds 500 }
-  if(Mine){ throw 'La fenêtre WattHattan ne se ferme pas.' }
+  if(Mine){ throw 'The WattHattan window does not close.' }
 }
 function Page { (Invoke-RestMethod "http://127.0.0.1:$port/json/list") | ? { $_.type -eq 'page' } | select -First 1 }
 function Eval($ws,$code){
@@ -46,31 +46,31 @@ function Eval($ws,$code){
   $r.result.value
 }
 
-if(Mine){ throw 'Fermer d''abord la fenêtre WattHattan.' }
+if(Mine){ throw 'Close the WattHattan window first.' }
 $version=Open-Chrome "$common --remote-debugging-port=$port"
 $tab=Connect (Invoke-RestMethod -Method Put "http://127.0.0.1:$port/json/new?chrome://extensions/").webSocketDebuggerUrl
 Start-Sleep 2
-# Mêmes gestes qu'à la main : mode développeur, « Charger l'extension non empaquetée », choix du dossier.
+# Same steps as by hand: developer mode, "Load unpacked", folder selection.
 [void](Eval $tab "chrome.developerPrivate.updateProfileConfiguration({inDeveloperMode:true}).then(()=>1)")
 [void](Eval $tab "chrome.developerPrivate.loadUnpacked({failQuietly:true}).then(r=>window.loadResult=r??'ok',e=>window.loadResult=String(e)),1")
-$log="$env:LOCALAPPDATA\WattHattan\choix.txt"
+$log="$env:LOCALAPPDATA\WattHattan\choice.txt"
 Start-OnDesktop 'powershell.exe' "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$PSScriptRoot\choose_folder.ps1`" -Folder `"$extension`" -Log `"$log`""
 for($i=0;$i -lt 40 -and -not (Test-Path $log);$i++){ Start-Sleep -Milliseconds 500 }
-if(Test-Path $log){ Get-Content $log -Encoding UTF8; Remove-Item $log } else { throw 'aucune réponse de choose_folder.ps1' }
+if(Test-Path $log){ Get-Content $log -Encoding UTF8; Remove-Item $log } else { throw 'no reply from choose_folder.ps1' }
 Start-Sleep 2
 $list='chrome.developerPrivate.getExtensionsInfo().then(l=>l.filter(x=>x.name==="WattHattan").map(x=>x.name+" "+x.version+" "+x.state).join())'
 $installed=Eval $tab $list
-if(-not $installed){ throw "extension non chargée : $(Eval $tab 'JSON.stringify(window.loadResult)')" }
-"extension : $installed"
+if(-not $installed){ throw "extension not loaded: $(Eval $tab 'JSON.stringify(window.loadResult)')" }
+"extension: $installed"
 Close-Chrome $version.webSocketDebuggerUrl
 
-# Nouveau démarrage, comme avec le raccourci : l'extension doit être toujours là.
+# Fresh start, as with the shortcut: the extension must still be there.
 $version=Open-Chrome "$common --remote-debugging-port=$port --app=$url"
 $tab=Connect (Page).webSocketDebuggerUrl
-$code='(async()=>{for(let i=0;i<50&&!document.getElementById("watthattan");i++)await new Promise(r=>setTimeout(r,300));const a=await navigator.gpu?.requestAdapter();return `panneau : ${!!document.getElementById("watthattan")}, carte : ${a?.info.vendor}, Bluetooth : ${await navigator.bluetooth?.getAvailability()}`})()'
+$code='(async()=>{for(let i=0;i<50&&!document.getElementById("watthattan");i++)await new Promise(r=>setTimeout(r,300));const a=await navigator.gpu?.requestAdapter();return `menu: ${!!document.getElementById("watthattan")}, graphics: ${a?.info.vendor}, Bluetooth: ${await navigator.bluetooth?.getAvailability()}`})()'
 Eval $tab $code
 Close-Chrome $version.webSocketDebuggerUrl
 
 $link=(New-Object -ComObject WScript.Shell).CreateShortcut("$([Environment]::GetFolderPath('Desktop'))\WattHattan.lnk")
-$link.TargetPath=$chrome; $link.Arguments="$common --start-maximized --app=$url"; $link.Description='Pédaler dans New York avec le Kickr'; $link.Save()
-"raccourci : " + $link.FullName
+$link.TargetPath=$chrome; $link.Arguments="$common --start-maximized --app=$url"; $link.Description='Ride through New York with the Kickr'; $link.Save()
+"shortcut: " + $link.FullName

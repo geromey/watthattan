@@ -1,13 +1,17 @@
-// Enregistre la sortie, un point par seconde, et la garde si la page se recharge.
+// Records the ride, one point per second, and keeps it if the page reloads.
 (() => {
   'use strict';
   const W = window.__watthattan;
-  const STALE = 6 * 3600; // s : après cet arrêt, une sortie non terminée est rangée et une nouvelle commence
+  const STALE = 6 * 3600; // s: after a stop this long, an unfinished ride is archived and a new one starts
   const read = (key) => { try { return JSON.parse(localStorage.getItem(key)) || []; } catch { return []; } };
-  const write = (key, points) => { try { localStorage.setItem(key, JSON.stringify(points)); } catch (error) { console.warn('WattHattan :', error.message); } };
-  const CURRENT = 'watthattan-sortie', LAST = 'watthattan-derniere';
+  const write = (key, points) => { try { localStorage.setItem(key, JSON.stringify(points)); } catch (error) { console.warn('WattHattan:', error.message); } };
+  const CURRENT = 'watthattan-ride', LAST = 'watthattan-last-ride';
+  // Rides saved before 0.9.0 used French names: move them over once.
+  for (const [old, key] of [['watthattan-sortie', CURRENT], ['watthattan-derniere', LAST]]) {
+    try { const saved = localStorage.getItem(old); if (saved) { localStorage.setItem(key, saved); localStorage.removeItem(old); } } catch {}
+  }
 
-  // Un point : [heure Unix (s), x, z, altitude, distance (m), vitesse (m/s), watts, cadence, cardio ou null]
+  // A point: [Unix time (s), x, z, altitude, distance (m), speed (m/s), watts, cadence, heart rate or null]
   let points = read(CURRENT), distance = points.at(-1)?.[4] ?? 0, joules = 0, seconds = 0, savedAt = 0;
   const now = () => Math.floor(Date.now() / 1000), round = (v, k) => Math.round(v * k) / k;
 
@@ -19,9 +23,9 @@
   if (points.length && now() - points.at(-1)[0] > STALE) archive();
 
   W.ride = {
-    // À appeler à chaque image, seulement quand le vélo roule avec le home trainer.
+    // Call on every frame, only while riding with the trainer.
     record(dt, { x, y, z }, speed, watts, cadence, heart = null) {
-      if (!(watts > 0) && (!points.length || speed < 0.3)) return; // attend le premier coup de pédale ; à l'arrêt, pause
+      if (!(watts > 0) && (!points.length || speed < 0.3)) return; // waits for the first pedal stroke; pauses when stopped
       distance += Math.max(0, speed) * dt; joules += watts * dt; seconds += dt;
       const time = now();
       if (time <= (points.at(-1)?.[0] ?? 0)) return;
@@ -32,11 +36,11 @@
     save: () => { if (points.length) write(CURRENT, points); },
     get points() { return points; },
     get distance() { return distance; },
-    get duration() { return points.length; }, // un point par seconde roulée
+    get duration() { return points.length; }, // one point per second ridden
     get ascent() { return points.length ? W.climbs(points.map((p) => p[3])).ascent : 0; },
     get hasLast() { return read(LAST).length > 1; },
     finish() { archive(); },
-    fit() { // fichier FIT de la dernière sortie terminée
+    fit() { // FIT file of the last finished ride
       const last = read(LAST);
       return W.encodeFit(last.map(([time, x, z, altitude, d, speed, power, cadence, heart]) => {
         const [lat, lon] = W.toLatLon(x, z);
@@ -45,7 +49,7 @@
     },
     get fileName() {
       const d = new Date((read(LAST)[0]?.[0] ?? 0) * 1000), two = (n) => String(n).padStart(2, '0');
-      return `watthattan-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}-${two(d.getHours())}h${two(d.getMinutes())}.fit`;
+      return `watthattan-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}-${two(d.getHours())}-${two(d.getMinutes())}.fit`;
     },
   };
   addEventListener('pagehide', W.ride.save);

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Écoute un home trainer en Bluetooth sous Linux (BlueZ, modules dbus et gi).
+"""Listens to a smart trainer over Bluetooth on Linux (BlueZ, dbus and gi modules).
 
-kickr_ble.py ADRESSE list                      liste les services
-kickr_ble.py ADRESSE listen SECONDES [UUID...] affiche les notifications qui changent
-kickr_ble.py ADRESSE grade POURCENT            prend le contrôle, envoie la pente, puis revient à 0 %
-Option --rideon : envoie le salut du protocole Zwift, requis par certains boutons.
+kickr_ble.py ADDRESS list                     lists the services
+kickr_ble.py ADDRESS listen SECONDS [UUID...] prints notifications that change
+kickr_ble.py ADDRESS grade PERCENT            takes control, sends the slope, then returns to 0%
+Option --rideon: sends the Zwift protocol greeting, required by some buttons.
 """
 import struct, sys, time
 import dbus, dbus.mainloop.glib
@@ -47,25 +47,25 @@ if path not in objects():
     found = pump(15, lambda: path in objects())
     adapter.StopDiscovery()
     if not found:
-        sys.exit("vélo introuvable en Bluetooth")
+        sys.exit("bike not found over Bluetooth")
 
 device = dbus.Interface(bus.get_object("org.bluez", path), "org.bluez.Device1")
 props = dbus.Interface(bus.get_object("org.bluez", path), "org.freedesktop.DBus.Properties")
 start, last, state = time.time(), {}, {}
 try:
-    for attempt in range(3):  # la première connexion échoue parfois
+    for attempt in range(3):  # the first connection sometimes fails
         try:
             device.Connect(timeout=20)
             break
         except dbus.DBusException as e:
             if attempt == 2:
-                sys.exit(f"connexion impossible : {e.get_dbus_message()}")
+                sys.exit(f"cannot connect: {e.get_dbus_message()}")
             pump(2)
     if not pump(15, lambda: bool(props.Get("org.bluez.Device1", "ServicesResolved"))):
-        sys.exit("services non reçus")
+        sys.exit("services not received")
     tree = objects()
     chars = {p: i["org.bluez.GattCharacteristic1"] for p, i in tree.items() if p.startswith(path) and "org.bluez.GattCharacteristic1" in i}
-    print("connecté", props.Get("org.bluez.Device1", "Name"), flush=True)
+    print("connected", props.Get("org.bluez.Device1", "Name"), flush=True)
     if mode == "list":
         for p, i in sorted(tree.items()):
             if p.startswith(path) and "org.bluez.GattService1" in i:
@@ -86,11 +86,11 @@ try:
         gatt.StartNotify()
         pump(1)
         grade = lambda x: b"\x11" + struct.pack("<hhBB", 0, round(x * 100), 50, 24)
-        for label, data in (("contrôle", b"\x00"), ("démarrage", b"\x07"), (f"pente {args[2]} %", grade(float(args[2]))), ("pente 0 %", grade(0))):
+        for label, data in (("control", b"\x00"), ("start", b"\x07"), (f"slope {args[2]}%", grade(float(args[2]))), ("slope 0%", grade(0))):
             answers.clear()
             gatt.WriteValue(dbus.ByteArray(data), {"type": "request"})
             pump(3, lambda: bool(answers))
-            print(f"{label} : envoyé {data.hex(' ')} -> réponse {answers[0].hex(' ') if answers else 'aucune'}", flush=True)
+            print(f"{label}: sent {data.hex(' ')} -> reply {answers[0].hex(' ') if answers else 'none'}", flush=True)
             pump(1.5)
     else:
         def changed(interface, values, _, path=None):
@@ -99,7 +99,7 @@ try:
             data = bytes(values["Value"])
             if last.get(path) != data:
                 last[path] = data
-                print(f"{time.time() - start:6.2f} {short(str(chars[path]['UUID']))} : {data.hex(' ')}", flush=True)
+                print(f"{time.time() - start:6.2f} {short(str(chars[path]['UUID']))}: {data.hex(' ')}", flush=True)
 
         bus.add_signal_receiver(changed, "PropertiesChanged", "org.freedesktop.DBus.Properties", path_keyword="path")
         for c, v in chars.items():
@@ -107,14 +107,14 @@ try:
                 try:
                     dbus.Interface(bus.get_object("org.bluez", c), "org.bluez.GattCharacteristic1").StartNotify()
                 except dbus.DBusException as e:
-                    print("abonnement impossible", short(str(v["UUID"])), e.get_dbus_message())
+                    print("cannot subscribe", short(str(v["UUID"])), e.get_dbus_message())
         if rideon:
             for c, v in chars.items():
                 if str(v["UUID"]).startswith("00000003-19ca-4651-86e5"):
                     dbus.Interface(bus.get_object("org.bluez", c), "org.bluez.GattCharacteristic1").WriteValue(dbus.ByteArray(b"RideOn"), {"type": "command" if "write-without-response" in v["Flags"] else "request"})
-                    print("salut Zwift envoyé", flush=True)
+                    print("Zwift greeting sent", flush=True)
         start = time.time()
-        print("ÉCOUTE", flush=True)
+        print("LISTENING", flush=True)
         pump(seconds)
 finally:
     try:

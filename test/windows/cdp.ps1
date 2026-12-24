@@ -1,5 +1,5 @@
-# Pilote le Chrome de test. -Open ouvre une adresse avec l'extension injectée, -Js exécute un fichier et affiche son résultat,
-# -Click clique ensuite à la souris sur un bouton du panneau, -Then exécute un second fichier. -Shot enregistre une capture. -Page choisit la fenêtre par son adresse. -Allow accorde la gestion des fenêtres et télécharge dans ce dossier.
+# Drives the test Chrome. -Open opens an address with the extension injected, -Js runs a file and prints its result,
+# -Click then clicks a menu button, given by its name, with the mouse, -Then runs a second file. -Shot saves a screenshot. -Page picks the window by its address. -Allow grants window management and downloads to this folder.
 param([string]$Open,[string]$Js,[string]$Click,[string]$Then,[string]$Shot,[string]$Page='*',[switch]$Allow,[string]$Extension="$PSScriptRoot\extension")
 $ErrorActionPreference='Stop'
 [Console]::OutputEncoding=[Text.Encoding]::UTF8
@@ -40,7 +40,7 @@ if($Open){
 }
 if($Js){ Run ([IO.File]::ReadAllText((Resolve-Path $Js).Path)) }
 if($Click){
-  $p=Run "(()=>{const r=[...document.querySelectorAll('#watthattan button')].find(b=>b.textContent==='$Click').getBoundingClientRect();return JSON.stringify({x:r.x+r.width/2,y:r.y+r.height/2})})()" | ConvertFrom-Json
+  $p=Run "(()=>{const r=[...document.querySelectorAll('#watthattan button')].find(b=>b.name==='$($Click.ToLower())').getBoundingClientRect();return JSON.stringify({x:r.x+r.width/2,y:r.y+r.height/2})})()" | ConvertFrom-Json
   foreach($t in 'mousePressed','mouseReleased'){ [void](Call 'Input.dispatchMouseEvent' @{type=$t;x=$p.x;y=$p.y;button='left';clickCount=1}) }
 }
 if($Then){ Run ([IO.File]::ReadAllText((Resolve-Path $Then).Path)) }

@@ -1,7 +1,7 @@
-# Ferme le Chrome de test et supprime son dossier. Le Chrome de l'utilisateur n'est pas touché.
+# Closes the test Chrome and deletes its folder. The user's Chrome is left alone.
 $ProgressPreference='SilentlyContinue'
-Get-CimInstance Win32_Process -Filter "Name='chrome.exe'" | ? { $_.CommandLine -like '*watthattan-test\profil*' } | % { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+Get-CimInstance Win32_Process -Filter "Name='chrome.exe'" | ? { $_.CommandLine -like '*watthattan-test\profile*' } | % { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 Start-Sleep 2
 Set-Location $env:TEMP
-Remove-Item "$env:LOCALAPPDATA\Temp\watthattan-test\profil" -Recurse -Force -ErrorAction SilentlyContinue
-if($args -contains 'all'){ Remove-Item "$env:LOCALAPPDATA\Temp\watthattan-test" -Recurse -Force; 'dossier de test présent : ' + (Test-Path "$env:LOCALAPPDATA\Temp\watthattan-test") }
+Remove-Item "$env:LOCALAPPDATA\Temp\watthattan-test\profile" -Recurse -Force -ErrorAction SilentlyContinue
+if($args -contains 'all'){ Remove-Item "$env:LOCALAPPDATA\Temp\watthattan-test" -Recurse -Force; 'test folder present: ' + (Test-Path "$env:LOCALAPPDATA\Temp\watthattan-test") }

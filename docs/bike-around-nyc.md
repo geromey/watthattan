@@ -1,44 +1,53 @@
-# Bike Around NYC : ce que l'extension utilise
+# Bike Around NYC: what the extension uses
 
-Constats du 23 décembre 2026 sur <https://bikenyc.netlify.app/>. Le jeu peut changer sans prévenir. Aucune licence ni aucun dépôt public n'ont été trouvés.
+Observed on December 23, 2026 on <https://bikenyc.netlify.app/>. The game may change without notice. No license or public repository was found.
 
-## État du jeu
+## Game state
 
-`window.__fw.ctx` donne accès à l'état, notamment :
+`window.__fw.ctx` gives access to the state, in particular:
 
-- `rider.state` : `riding` sur le vélo, `above` au-dessus de la ville ;
-- `rider.speed` (m/s), `rider.pitch` (radians), `rider.braking` ;
-- `rider.at` : position en mètres, `y` étant l'altitude ; `rider.yaw` : cap en radians, 0 au nord, sens horaire ;
-- `clock.paused` ; `bus`, qui signale par exemple `trick`, `bell`, `view` et `map.fly`.
+- `rider.state`: `riding` on the bike, `above` over the city;
+- `rider.speed` (m/s), `rider.pitch` (radians), `rider.braking`;
+- `rider.at`: position in meters, `y` being the altitude; `rider.yaw`: heading in radians, 0 to the north, clockwise;
+- `clock.paused`; `bus`, which reports events such as `trick`, `bell`, `view` and `map.fly`.
 
-`window.__fw.shown` passe à vrai quand la ville est affichée.
+`window.__fw.shown` becomes true once the city is displayed.
 
-## Coordonnées
+## Coordinates
 
-`x` va vers l'est et `z` vers le sud, en mètres UTM zone 18 (WGS84). L'origine est 40.7233, -74.0003, soit 584427,569 E et 4508522,032 N. Contrôle : à la position 40.73545, -74.00389, le jeu et la carte indiquent tous deux Perry Street à l'angle de West 4th Street.
+`x` points east and `z` points south, in UTM meters zone 18 (WGS84). The origin is 40.7233, -74.0003, that is 584427.569 E and 4508522.032 N. Check: at position 40.73545, -74.00389, both the game and the map show Perry Street at the corner of West 4th Street.
 
-Le jeu continue de rouler quand sa fenêtre perd le focus.
+The game keeps running when its window loses focus.
 
-## Commandes
+## Controls
 
-Le jeu lit `navigator.getGamepads()` et retient la première manette de type `standard`. L'extension remplace cette fonction.
+The game reads `navigator.getGamepads()` and uses the first gamepad of type `standard`. The extension replaces this function.
 
-| Entrée | Action |
+| Input | Action |
 |---|---|
-| Axe 0 | Direction |
-| Bouton 7 (valeur 0 à 1) | Pédaler |
-| Bouton 6 (valeur 0 à 1) | Freiner |
-| Boutons 0, 3, 13 | Saut, vue, sonnette |
-| Touche `M` | Plan. En ville, le bouton de manette 8 ne l'ouvre pas, malgré l'écran d'aide |
+| Axis 0 | Steering |
+| Axis 3 | Look up (negative) or down. The view comes back by itself 1.5 s after release, while riding |
+| Button 7 (value 0 to 1) | Pedal |
+| Button 6 (value 0 to 1) | Brake |
+| Buttons 0, 3, 13 | Hop, view, bell |
+| `M` key | City map. At street level, gamepad button 8 does not open it, despite the help screen |
 
-## Des watts à la vitesse
+## From watts to speed
 
-L'extension calcule une vitesse à partir des watts, du poids, de l'air, du roulement et de la pente. Elle la convertit ensuite en gâchette.
+The extension computes a speed from watts, weight, air drag, rolling resistance and slope. It then converts it into a trigger value.
 
-Sur le plat, la vitesse stabilisée du jeu vaut environ `11,18 × (0,3 + 0,7 × gâchette)` m/s : 26 km/h à mi-course et 40 km/h à fond. Une correction proportionnelle à l'écart complète le calcul, surtout au démarrage et sous 12 km/h.
+On the flat, the game's steady speed is about `11.18 × (0.3 + 0.7 × trigger)` m/s: 26 km/h at half travel and 40 km/h at full travel. A correction proportional to the gap completes the computation, mainly when starting off and below 12 km/h.
 
-La pente est lissée sur 0,5 s pour atténuer les trottoirs, puis envoyée au vélo au plus une fois par seconde, entre -10 % et +20 %.
+The slope is smoothed over 0.5 s to soften curbs, then sent to the bike about once per second, between -10% and +20%.
 
-## Carte graphique
+## Virtual shifting
 
-Si la page perd l'accès à la carte graphique, le jeu affiche « The browser lost its graphics » et se recharge. C'est arrivé sur une puce Intel UHD après plusieurs chargements dans le même Chrome, pas sur une RTX 4070.
+At a steady speed, the rider's cadence times the virtual ratio must match the game's speed. The force at the pedals is then the force of the road times the virtual ratio. The trainer applies its force through the real gear, so it receives:
+
+`slope = force of the road × virtual ratio / real ratio / (mass × g) - rolling resistance`
+
+The force of the road includes the air drag at the game's speed. The command `11` therefore sets the trainer's own air drag to 0, so as not to count it twice. A gear change is sent at once, without waiting for the next second.
+
+## Graphics card
+
+If the page loses access to the graphics card, the game shows "The browser lost its graphics" and reloads. This happened on an Intel UHD chip after several loads in the same Chrome, not on an RTX 4070.

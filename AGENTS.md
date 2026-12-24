@@ -45,16 +45,3 @@ For the city map, open the address without `?ride=1`, which disables it, then ru
 `Extensions.loadUnpacked` (DevTools protocol) loads the extension only until Chrome closes. The installer therefore goes through the `chrome://extensions` page.
 
 `install.ps1` is run straight from the `main` branch on GitHub: anything pushed there reaches users at their next installation or update. Keep it in ASCII without a byte order mark, otherwise `iex` fails.
-
-## To do
-
-- London with the real Kickr: a first ride worked. Confirm the new slowing down without pedaling (0.14.2), the strength of the brakes and steering, backing up.
-- If the second-screen map stays blank again, note the message shown in the window: it tells whether the library, the map data or the window itself is at fault.
-- Decide whether to add real altitudes to London: the trainer would follow them, but the picture would stay flat.
-- One-line installation on Windows, with a copy already loaded from another folder: check that the other copy is switched off. Only tested on Linux.
-- Connect a real FTMS trainer other than the Kickr Bike Shift: check watts, cadence and resistance. Try virtual shifting on it: feel of each gear, and whether the trainer accepts an air drag of 0.
-- Pedal with the real power pedals: compare watts and cadence with the bike.
-- First pedaled ride: check watts, cadence, resistance on hills, steering and braking strength.
-- Upload a FIT file to Strava: check the "virtual" type, the track and the elevation gain.
-- Check the map's permission request on the first click; the test grants it in advance.
-- Check real button presses in the game. The tests replay frames recorded on the bike.

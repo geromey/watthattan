@@ -31,7 +31,7 @@ if($Allow){
   [void](Call 'Browser.setDownloadBehavior' @{behavior='allow';downloadPath=$PSScriptRoot})
 }
 if($Open){
-  $files=(Get-Content "$Extension\manifest.json" -Raw -Encoding UTF8 | ConvertFrom-Json).content_scripts[0].js
+  $files=((Get-Content "$Extension\manifest.json" -Raw -Encoding UTF8 | ConvertFrom-Json).content_scripts | ? { $_.world -eq 'MAIN' -and $Open -like $_.matches[0] }).js
   $source=($files | % { [IO.File]::ReadAllText("$Extension\$_") }) -join "`n"
   [void](Call 'Page.enable' @{})
   [void](Call 'Page.addScriptToEvaluateOnNewDocument' @{source=$source})

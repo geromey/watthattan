@@ -1,14 +1,32 @@
 {
   "manifest_version": 3,
   "name": "WattHattan",
-  "version": "0.13.0",
-  "description": "Ride through Bike Around NYC with a Bluetooth FTMS smart trainer.",
+  "version": "0.14.1",
+  "description": "Ride through New York or London with a Bluetooth FTMS smart trainer.",
   "content_scripts": [
     {
       "matches": ["https://bikenyc.netlify.app/*"],
-      "js": ["geo.js", "fit.js", "ride.js", "map.js", "link.js", "heart.js", "power.js", "controllers.js", "buttons.js", "gears.js", "hud.js", "watthattan.js", "crank.js", "legs.js", "menu.js"],
+      "js": ["geo.js", "new-york.js", "settings.js", "fit.js", "ride.js", "map.js", "link.js", "heart.js", "power.js", "controllers.js", "buttons.js", "gears.js", "hud.js", "watthattan.js", "crank.js", "legs.js", "menu.js"],
       "run_at": "document_start",
       "world": "MAIN"
+    },
+    {
+      "matches": ["https://borisbikes.terminum.ai/*"],
+      "js": ["london.js", "settings.js", "fit.js", "ride.js", "map.js", "link.js", "heart.js", "power.js", "controllers.js", "buttons.js", "gears.js", "hud.js", "watthattan.js", "crank.js", "menu.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://bikenyc.netlify.app/*", "https://borisbikes.terminum.ai/*"],
+      "js": ["shared.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "permissions": ["storage"],
+  "web_accessible_resources": [
+    {
+      "resources": ["cities.html"],
+      "matches": ["https://bikenyc.netlify.app/*", "https://borisbikes.terminum.ai/*"]
     }
   ]
 }

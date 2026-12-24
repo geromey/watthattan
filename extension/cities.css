@@ -1,0 +1,20 @@
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; background: #0b0b0d; color: #fff; font: 500 clamp(16px, 1.2vw, 30px)/1.3 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3em 1.2em; padding: 1.3em 1.6em 1.2em; border-top: .2em solid #fff; }
+h1 { margin: 0; font-size: 2.2em; line-height: 1; letter-spacing: -.03em; }
+p { margin: 0; color: #c0c4ca; }
+main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .5em; padding: 0 .5em .5em; }
+a { position: relative; display: flex; align-items: flex-end; min-height: 14em; overflow: hidden; border-radius: .3em; color: #fff; text-decoration: none; }
+.new-york { background: #3f7fce; }
+.london { background: #e8a08f; }
+svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } /* the drawing goes on past both sides */
+.sign { position: relative; margin: 1.4em; padding: .7em 1em .8em; background: #0b0b0d; border-top: .2em solid #fff; }
+.london .sign { background: #f7f5ee; color: #101010; border: .15em solid #101010; outline: .2em solid #f7f5ee; }
+b { display: block; font-size: 2.4em; line-height: 1.05; letter-spacing: -.02em; }
+i { display: block; margin-top: .25em; font-style: normal; }
+a:focus-visible { outline: none; }
+a:is(:hover, :focus-visible)::after { content: ""; position: absolute; inset: 0; border: .35em solid #fccc0a; border-radius: inherit; }
+a:hover .sign, a:focus-visible .sign { transform: translateY(-.4em); }
+@media (prefers-reduced-motion: no-preference) { .sign { transition: transform .12s; } }
+@media (max-width: 700px) { main { grid-template-columns: 1fr; } }

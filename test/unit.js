@@ -7,7 +7,7 @@ global.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) =>
 global.addEventListener = () => {};
 Date.now = () => clock;
 const load = (...files) => files.forEach((f) => (0, eval)(fs.readFileSync(path.join(__dirname, '../extension', f), 'utf8')));
-load('geo.js', 'fit.js', 'ride.js', 'link.js', 'heart.js', 'power.js', 'controllers.js');
+load('geo.js', 'new-york.js', 'fit.js', 'ride.js', 'link.js', 'heart.js', 'power.js', 'controllers.js');
 global.document = {};
 load('hud.js', 'buttons.js', 'gears.js', 'crank.js', 'legs.js');
 
@@ -107,12 +107,34 @@ assert(Math.abs(ride.distance - 900) < 1); assert(Math.abs(ride.duration - 180) 
 ride.save(); load('ride.js'); ({ ride } = __watthattan);
 assert(Math.abs(ride.distance - 900) < 1, 'ride kept after a reload');
 ride.finish(); assert.equal(ride.duration, 0); assert(ride.hasLast);
-const file = ride.fit();
+const file = ride.fit(), name = ride.fileName;
 assert.equal(String.fromCharCode(...file.subarray(8, 12)), '.FIT');
 if (process.argv[2]) fs.writeFileSync(process.argv[2], file);
 roll(30, 150); ride.save(); clock += 7 * 3600_000; load('ride.js'); ({ ride } = __watthattan);
 assert.equal(ride.duration, 0, 'an old ride is archived'); assert.equal(JSON.parse(store.get('watthattan-last-ride')).length, 31);
 store.set('watthattan-derniere', store.get('watthattan-last-ride')); store.delete('watthattan-last-ride'); load('ride.js');
 assert(__watthattan.ride.hasLast && !store.has('watthattan-derniere'), 'a ride saved before 0.9.0 is moved over');
-console.log('ok', ride.fileName, file.length, 'bytes');
+
+// Settings: what the other city shared wins, only changes are sent, and older settings of this site are passed on
+{
+  const listeners = {}, sent = [];
+  global.CustomEvent = class { constructor(type, { detail } = {}) { Object.assign(this, { type, detail }); } };
+  global.addEventListener = (type, f) => { listeners[type] = f; }; global.dispatchEvent = (e) => { if (e.type === 'watthattan-change') sent.push(JSON.parse(e.detail)); };
+  store.set('watthattan', JSON.stringify({ weight: 60, climb: 50 })); load('settings.js');
+  const { settings } = __watthattan;
+  assert.deepEqual([settings.weight, settings.climb, settings.units], [60, 50, 'km']);
+  listeners['watthattan-shared']({ detail: JSON.stringify({ settings: { weight: 82 }, cities: 'page' }) });
+  assert.deepEqual([settings.weight, settings.climb, __watthattan.cities], [82, 50, 'page']); assert.deepEqual(sent, [{ climb: 50 }]);
+  settings.units = 'mi'; (settings.buttons ??= {})[1] = ['bell', 'none']; __watthattan.save(); __watthattan.save();
+  assert.deepEqual(sent.slice(1), [{ units: 'mi', buttons: { 1: ['bell', 'none'] } }]);
+}
+
+// London: origin, then the street the game picks for Elizabeth Tower
+load('london.js');
+{
+  const [a, b] = __watthattan.toLatLon(0, 0), [c, d] = __watthattan.toLatLon(244.48812, 785.57476);
+  assert(Math.abs(a - 51.508) + Math.abs(b + 0.1281) < 1e-9); assert(Math.abs(c - 51.5007) < 4e-4 && Math.abs(d + 0.1246) < 4e-4);
+  assert.equal(__watthattan.game.rider, undefined);
+}
+console.log('ok', name, file.length, 'bytes');
 process.exit(0); // legs.js keeps waiting for the city

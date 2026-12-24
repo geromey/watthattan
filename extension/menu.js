@@ -3,7 +3,7 @@
   'use strict';
   const W = window.__watthattan;
   const STYLE = `
-    #watthattan { --line: #fccc0a; color-scheme: dark; --hud: clamp(13px, 1.05vw, 34px); --top: max(60px + var(--hud) * 2.65 + 10px, var(--hud) * 7.5); position: fixed; top: var(--top); right: 14px; z-index: 2147483647; box-sizing: border-box; width: 25em; max-height: calc(100vh - var(--top) - 14px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #666 transparent; padding: 1em 1.2em 1.2em; border-top: 3px solid #fff; border-radius: 0 0 6px 6px; background: #0b0b0df5; color: #fff; font: 400 clamp(14px, .8vw, 26px)/1.3 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+    #watthattan { --line: #fccc0a; color-scheme: dark; --hud: clamp(13px, 1.05vw, 34px); --top: max(var(--wh-top, 60px) + var(--hud) * 2.65 + 10px, var(--hud) * 7.5); position: fixed; top: var(--top); right: 14px; z-index: 2147483647; box-sizing: border-box; width: 25em; max-height: calc(100vh - var(--top) - 14px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #666 transparent; padding: 1em 1.2em 1.2em; border-top: 3px solid #fff; border-radius: 0 0 6px 6px; background: #0b0b0df5; color: #fff; font: 400 clamp(14px, .8vw, 26px)/1.3 "Helvetica Neue", Helvetica, Arial, sans-serif; }
     #watthattan * { box-sizing: border-box; }
     #watthattan h2 { all: unset; display: block; font-size: 1.5em; font-weight: 700; letter-spacing: -.02em; }
     #watthattan h3 { all: unset; display: block; margin-top: .9em; padding-top: .9em; border-top: 1px solid #ffffff2e; font-size: 1.1em; font-weight: 700; }
@@ -64,7 +64,7 @@
     {
       key: 'trainer', name: 'Trainer', connect: () => W.trainer.connect(), done: () => W.state.mode === 'trainer',
       status() {
-        const { mode, message } = W.state, text = [window.__fw?.ctx?.rider ? message : 'Game loading…', ...W.buttons.pressed].join(' · ');
+        const { mode, message } = W.state, text = [W.game.rider ? message : 'Game loading…', ...W.buttons.pressed].join(' · ');
         return [/lost|Failed|— no/.test(message) ? 'warn' : mode === 'trainer' ? 'on' : 'off', text];
       },
     },
@@ -132,6 +132,7 @@
     const map = line('Map');
     let mapNote = '';
     button(map.row, 'map', 'Open map', async () => { mapNote = await W.map.open(); });
+    if (W.cities) button(line('City', '', W.game.city).row, 'city', 'Change', () => { location.href = W.cities; });
 
     add(home, 'h3', { textContent: 'Settings' });
     button(line('Buttons', '', 'Kickr Bike Shift and Zwift Play').row, 'buttons', 'Change', () => { pickDevice(); show(page); });
@@ -198,7 +199,7 @@
     for (const type of ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'click', 'keydown', 'keyup']) box.addEventListener(type, (e) => e.stopPropagation());
     document.body.append(box);
     setInterval(() => {
-      const rider = window.__fw?.ctx?.rider, recording = W.ride.duration > 1;
+      const { rider } = W.game, recording = W.ride.duration > 1;
       if (!rolled && W.pedalling() && W.state.watts > 0 && rider?.speed > 1) { rolled = true; open = false; }
       box.style.display = open ? '' : 'none';
       for (const update of [...stops, ...keys, updateShifting]) update();
@@ -211,5 +212,5 @@
       set(map.status, mapNote || 'Opens on your second screen');
     }, 250);
   }
-  if (document.body) build(); else addEventListener('DOMContentLoaded', build);
+  W.loaded.then(() => { if (document.body) build(); else addEventListener('DOMContentLoaded', build); });
 })();

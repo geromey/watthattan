@@ -1,11 +1,11 @@
 # WattHattan
 
-Ride through Manhattan on a real indoor bike. WattHattan is a Chrome extension that connects a Bluetooth smart trainer to the game [Bike Around NYC](https://bikenyc.netlify.app/).
+Ride through Manhattan or London on a real indoor bike. WattHattan is a Chrome extension that connects a Bluetooth smart trainer to two games: [Bike Around NYC](https://bikenyc.netlify.app/) and [Boris Bikes](https://borisbikes.terminum.ai/).
 
 **[Watch the demo video](https://youtu.be/ZItcP1CYPXE)** (4 min): connecting the bike, setting the buttons, then riding in the West Village and Times Square.
 
 - Your watts move the bike, based on your weight and the slope.
-- The game's hills make pedaling harder.
+- New York's hills make pedaling harder. London is flat: its game has no hills.
 - The buttons and brakes of the Wahoo Kickr Bike Shift control the game. So do Zwift Play controllers.
 - Each button can be given another action, with a separate one for a long press.
 - Virtual shifting gives 24 gears to a trainer that has none.
@@ -13,10 +13,10 @@ Ride through Manhattan on a real indoor bike. WattHattan is a Chrome extension t
 - The screen shows power, cadence, heart rate, speed, distance, elevation gain, time, slope and gear.
 - Speed and distance can be shown in kilometers or miles.
 - The rider on screen pedals at your cadence, and in step with your feet if you have power pedals.
-- A map of New York can be shown on a second screen.
+- A map of the city can be shown on a second screen.
 - Each ride can be saved as a FIT file, ready to upload to Strava.
 
-Personal project. The game belongs to its author, Anmol Tukrel: it is neither copied nor redistributed here.
+Personal project. The games belong to their authors, Anmol Tukrel for New York: they are neither copied nor redistributed here.
 
 ## Installing on Windows
 
@@ -38,20 +38,24 @@ The script downloads the project to `%LOCALAPPDATA%\WattHattan` and loads it int
 ### Other ways
 
 - From a copy of the project: `powershell -ExecutionPolicy Bypass -File tools\install_windows.ps1`. Chrome then reads the files from that folder: do not move it. After changing the files, close and reopen WattHattan.
-- By hand, in your usual Chrome: in `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and choose the `extension` folder. Then open <https://bikenyc.netlify.app/>.
+- By hand, in your usual Chrome: in `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and choose the `extension` folder. Then open <https://bikenyc.netlify.app/> or <https://borisbikes.terminum.ai/>.
 
 ## Riding
 
 1. Close Zwift and the Wahoo app, which can hold on to the connection.
 2. Open **WattHattan** from the Desktop.
-3. Choose a station to pick up a bike.
+3. Choose **New York** or **London**. The last city chosen is selected: press Enter to open it. In New York, then choose a station to pick up a bike.
 4. In the **⚙** menu, at the top right, enter your weight, click **Connect** next to **Trainer** and choose **KICKR BIKE SHIFT**.
+
+To ride in the other city, click **Change** next to **City** in the same menu. Your settings follow you. The devices must be connected again, and each city keeps its own ride: finish it before you leave to get its FIT file.
+
+London takes longer to load: 50 seconds in a new Chrome, on a gaming laptop.
 
 The menu closes as soon as the bike moves. **⚙** opens and closes it at any time.
 
 The top of the menu lists the devices, like the stations of a subway line. A yellow check mark means connected. An orange mark means that the signal is missing or the connection failed; the line below the name says which.
 
-**Simulate** lets you ride without a trainer, at the watts entered next to it. **Hill feel** sets how much of the slope is sent to the bike: 100% is the game's real slope.
+**Simulate** lets you ride without a trainer, at the watts entered next to it. **Hill feel** sets how much of the slope is sent to the bike: 100% is the game's real slope. It changes nothing in London.
 
 ## Display
 
@@ -73,7 +77,7 @@ The Kickr Bike reports the gear position, not the number of teeth: `2–13` mean
 
 ## Other smart trainers
 
-Any trainer that follows the standard Bluetooth profile (FTMS, service `1826`) should connect with the same **Connect** button. The extension reads its watts and cadence and sends it the game's slope, so the trainer sets the resistance itself. The trainer must support FTMS simulation mode. A trainer that only has ANT+ or a brand-specific Bluetooth protocol does not work.
+Any trainer that follows the standard Bluetooth profile (FTMS, service `1826`) should connect with the same **Connect** button. The extension reads its watts and cadence and sends it the game's slope, always 0% in London, so the trainer sets the resistance itself. The trainer must support FTMS simulation mode. A trainer that only has ANT+ or a brand-specific Bluetooth protocol does not work.
 
 This has been checked with a simulated trainer, not with a real one other than the Kickr Bike Shift.
 
@@ -121,7 +125,7 @@ The menu shows how many controllers are connected. Both pedals and controllers r
 
 Click **Open map**. The first time, Chrome asks for permission to manage windows: accept, then click **Open map** again if nothing opens. The map goes to the screen where the game is not.
 
-It shows the bike's position, direction and track, with north at the top. The mouse wheel changes the zoom. After dragging the map, **Recenter** goes back to the bike. The game keys also work while the map is active. An Internet connection is required.
+It shows the bike's position, direction and track, with north at the top. The mouse wheel changes the zoom. After dragging the map, **Recenter** goes back to the bike. The game keys also work while the map is active. An Internet connection is required. If the map stays empty, click **Open map** again.
 
 ## Recording a ride for Strava
 
@@ -175,21 +179,28 @@ These are the defaults. The brake levers and paddles are fixed, and the four shi
 | Paddle outward (fixed) | Steer, depending on travel | |
 | Paddle inward (fixed) | Brake, depending on travel | |
 
-The keyboard still works: `E` to park or pick up a bike, `A`/`D` to steer (`Q`/`D` on an AZERTY keyboard) and `S` to brake. A standard gamepad is supported too (not tested).
+The keyboard still works: `E` to park or pick up a bike, `A`/`D` to steer (`Q`/`D` on an AZERTY keyboard) and `S` to brake. A standard gamepad is supported too in New York (not tested).
+
+In London, keep a brake pressed for a second and a half once stopped to back up, for example away from a wall.
 
 ## Limitations
 
-- The game's speed tops out at about 40 km/h (25 mph) on the flat.
-- The extension depends on the game's internals. A game update can break it.
+- In New York, the game's speed tops out at about 40 km/h (25 mph) on the flat.
+- London is flat, bridges included. The trainer only simulates air drag and rolling resistance there.
+- The extension depends on the internals of both games. An update of either can break it.
 - The game is demanding. On an Intel UHD chip, it lost its graphics after several reloads. This is why the shortcut requests the fast graphics card.
 - Tested with a single bike, the Kickr Bike Shift, on Windows 11 and Chrome 159. Other FTMS trainers should provide watts and slope, without the buttons.
+- London has only been tried with a simulated trainer.
 - A full pedaled ride and an upload to Strava have yet to be done.
-- The map loads [MapLibre](https://maplibre.org/) (BSD license) from jsDelivr and its data from [OpenFreeMap](https://openfreemap.org/). These services therefore see the IP address and the area displayed.
+- The map loads [MapLibre](https://maplibre.org/) (BSD license) from jsDelivr, or from unpkg if jsDelivr does not answer, and its data from [OpenFreeMap](https://openfreemap.org/). These services therefore see the IP address and the area displayed.
 
 ## Contents
 
 | Location | Role |
 |---|---|
+| `extension/cities.html`, `.css`, `.js` | Page to choose a city |
+| `extension/new-york.js`, `extension/london.js` | What the other files need from each game |
+| `extension/settings.js`, `extension/shared.js` | Settings, shared between the cities |
 | `extension/watthattan.js` | Trainer, resistance, gear and speed |
 | `extension/buttons.js` | Button actions, short and long presses |
 | `extension/gears.js` | Virtual shifting |
@@ -200,12 +211,13 @@ The keyboard still works: `E` to park or pick up a bike, `A`/`D` to steer (`Q`/`
 | `extension/link.js` | Accessory connection and reconnection |
 | `extension/map.js` | Second-screen map |
 | `extension/ride.js`, `extension/fit.js` | Ride recording and FIT file |
-| `extension/geo.js` | Game position to latitude and longitude |
+| `extension/geo.js` | New York: game position to latitude and longitude |
+| `extension/crank.js`, `extension/legs.js` | The rider's cadence, then New York's cranks and legs |
 | `install.ps1` | One-line installation and update: downloads the project, then runs the script below |
 | `tools/install_windows.ps1` | Windows installation from a copy of the project |
 | `tools/kickr_ble.py`, `tools/kickr_wifi.py` | Listening to the Kickr from Linux |
 | `test/` | Tests that run in the game page, and tools for an isolated Chrome on Windows |
 | [docs/kickr-bike-shift.md](docs/kickr-bike-shift.md) | Bike protocol and buttons |
 | [docs/accessories.md](docs/accessories.md) | Pedal and Zwift Play protocols |
-| [docs/bike-around-nyc.md](docs/bike-around-nyc.md) | How the game works, as far as the extension needs |
+| [docs/bike-around-nyc.md](docs/bike-around-nyc.md), [docs/boris-bikes.md](docs/boris-bikes.md) | How each game works, as far as the extension needs |
 | [AGENTS.md](AGENTS.md) | Development guidelines and project status |

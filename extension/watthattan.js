@@ -1,4 +1,4 @@
-// Connects an FTMS trainer to Bike Around NYC: watts -> simulated gamepad, slope -> resistance.
+// Connects an FTMS trainer to the game: watts -> speed and simulated gamepad, slope -> resistance.
 (() => {
   'use strict';
   const W = window.__watthattan; // filled in by the other extension files
@@ -9,10 +9,7 @@
   const BIKE_KG = 10, GAME_TOP = 11.18; // game speed (m/s) at full trigger, on the flat
   const MAX_LEAD = 2.5; // how far (m/s) the computed speed may lead the game, for example against a wall
 
-  const settings = { weight: 75, climb: 100, simWatts: 150, units: 'km', virtual: false, realGear: '34×14', buttons: {} };
-  try { Object.assign(settings, JSON.parse(localStorage.getItem('watthattan') || '{}')); } catch {}
-  const save = () => { try { localStorage.setItem('watthattan', JSON.stringify(settings)); } catch {} };
-
+  const { settings } = W;
   const s = { mode: 'off', watts: 0, cadence: 0, dataAt: 0, speed: 0, slope: 0, trigger: 0, sentGrade: null, gear: null, device: '', message: 'Not connected' };
   const bike = { watts: 0, cadence: 0, paced: false }; // latest trainer values; paced: it reports a cadence
   let control = null;
@@ -170,7 +167,7 @@
     requestAnimationFrame(tick);
     const passed = Math.max(0, (now - last) / 1000), dt = Math.min(0.1, passed);
     last = now;
-    const ctx = window.__fw?.ctx, rider = ctx?.rider;
+    const { rider, paused } = W.game;
     let turning = null; // whose cadence the avatar follows; none in simulation: the game turns the legs
     if (s.mode === 'sim') s.watts = settings.simWatts;
     else { // the pedals take priority over the bike; if they go silent, the bike takes over
@@ -180,12 +177,12 @@
       const track = W.power.fresh ? W.power.track : null; // only the pedals tell where the feet are
       if ((W.power.fresh ? track : bike.paced) && pedalling() && rider?.state === 'riding') turning = { rpm: s.cadence, track };
     }
-    if (!ctx?.clock.paused) W.crank.step(Math.min(0.5, passed), now, turning); // a slow frame must not hold the feet back
+    if (!paused) W.crank.step(Math.min(0.5, passed), now, turning); // a slow frame must not hold the feet back
     if (rider?.state === 'riding') {
       W.map.moveTo(rider.at.x, rider.at.z, rider.yaw);
-      if (s.mode !== 'sim' && pedalling() && !ctx.clock.paused) W.ride.record(dt, rider.at, rider.speed, s.watts, s.cadence, W.heart.bpm);
+      if (s.mode !== 'sim' && pedalling() && !paused) W.ride.record(dt, rider.at, rider.speed, s.watts, s.cadence, W.heart.bpm);
     }
-    if (!pedalling() || rider?.state !== 'riding' || ctx.clock.paused) {
+    if (!pedalling() || rider?.state !== 'riding' || paused) {
       s.trigger = 0; s.slope = 0; s.speed = Math.max(0, rider?.speed || 0);
       return;
     }
@@ -217,5 +214,5 @@
     get controllable() { return s.mode === 'trainer' && !!control; },
     get hasGears() { return s.mode === 'trainer' && gearedBike(); },
   };
-  Object.assign(W, { state: s, settings, save, download, pedalling, parseBikeData, gradeCommand });
+  Object.assign(W, { state: s, download, pedalling, parseBikeData, gradeCommand });
 })();

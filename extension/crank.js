@@ -70,12 +70,18 @@
   // The game's sounds of chain and freewheel follow these two values
   let rider = null;
   function listen() {
-    const found = window.__fw?.ctx?.rider;
+    const found = W.game.rider;
     if (!found || found === rider) return;
     rider = found;
     let { crank, pedalling } = rider;
     Object.defineProperty(rider, 'crank', { configurable: true, enumerable: true, get: () => (turned() ? phase : crank), set: (v) => { crank = v; } });
     Object.defineProperty(rider, 'pedalling', { configurable: true, enumerable: true, get: () => (active ? rate > 1 : pedalling), set: (v) => { pedalling = v; } });
+  }
+
+  // Takes the angle of the game's cranks, returns the one to show.
+  function follow(game) {
+    if (active) offset = wrap(phase - game); else phase = wrap(game + offset);
+    return turned() ? phase : game;
   }
 
   // --- Parts of the bike: matrices of 16 values, by columns ---
@@ -91,7 +97,7 @@
     if (!body) return matrix;
     if (part === 'crank') {
       const game = tilt(matrix.elements);
-      if (active) offset = wrap(phase - game); else phase = wrap(game + offset);
+      follow(game);
       if (!turned()) return matrix;
       for (const foot of feet) { foot.from = contact(foot.s, game); foot.to = contact(foot.s, phase); }
       const c = Math.cos(phase), s = Math.sin(phase), [, y, z] = CENTER;
@@ -105,5 +111,6 @@
     return placed(foot.to, angle);
   }
 
-  W.crank = { tracker, step, align, move, feet, get turned() { return turned() && !!feet[0].to; }, get angle() { return phase; } };
+  W.crank = { tracker, step, align, follow, move, feet, get rate() { return active ? rate : null; }, // null: the game sets the pace
+    get turned() { return turned() && !!feet[0].to; }, get angle() { return phase; } };
 })();

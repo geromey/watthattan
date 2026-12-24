@@ -4,7 +4,8 @@ Chrome extension with no build step. Only dependency: MapLibre, loaded by the ma
 
 ## Rules
 
-- Do not copy the game's code into this repository. Only describe what the extension needs in [docs/bike-around-nyc.md](docs/bike-around-nyc.md).
+- Do not copy the games' code into this repository. Only describe what the extension needs in [docs/bike-around-nyc.md](docs/bike-around-nyc.md) and [docs/boris-bikes.md](docs/boris-bikes.md).
+- What depends on one game goes in `extension/new-york.js` (with `geo.js` and `legs.js`) or `extension/london.js`. The other files go through `W.game`, `W.toLatLon` and the simulated gamepad.
 - Do not guess the bike's signals: they are recorded in [docs/kickr-bike-shift.md](docs/kickr-bike-shift.md) and [docs/accessories.md](docs/accessories.md). Add raw frames to these files.
 - A slope command acts on a real bike. Stay between 0 and 2% for a test and return to 0% afterwards.
 - Display decimals with a point, never a comma, whatever the browser's language. This is why the number fields in the menu are text fields: `type="number"` follows the browser's language.
@@ -29,6 +30,9 @@ The files in `test/windows/` go in `%LOCALAPPDATA%\Temp\watthattan-test`, along 
 .\cdp.ps1 -Js .\crank.js                                              # or: the avatar's pedaling against a fake bike's cranks
 .\real-trainer.ps1                                                    # or: connection to the real Kickr, switched on
 .\real-accessories.ps1                                                # or: real pedals and Zwift Play, awake
+# or, in a fresh Chrome, London:
+.\cdp.ps1 -Open https://borisbikes.terminum.ai/ -Js .\ready.js
+.\cdp.ps1 -Page *borisbikes* -Js .\london.js                          # 28 "ok" checks with a fake Kickr
 .\stop.ps1                                                            # closes this Chrome
 ```
 
@@ -52,9 +56,15 @@ For the city map, open the address without `?ride=1`, which disables it, then ru
 - **December 24, 2026** — Version 0.11.0. Virtual shifting for trainers without gears, page to map the Kickr Bike Shift and Zwift Play buttons, long presses, look up and down. `game`, `accessories` and `map` tests passed on Linux with fake devices, and `ride` except for the second screen. Not yet run on Windows, nor with a real trainer.
 - **December 24, 2026** — Version 0.12.0. The avatar pedals at the rider's cadence, in `extension/crank.js` and `legs.js`. With power pedals, it is also in step with the rider's feet after **Align pedals**. The Kickr gives the cadence only, by choice. `crank`, `game` and `accessories` tests passed on Linux with fake devices: exact cadence from 60 to 100 rpm, feet on the pedals. Once aligned at 90 rpm, the avatar is within 8° of the fake rider from 80 to 100 rpm, including after pedaling backwards during a stop, and within 17° at 60 rpm: the Bluetooth delay, learned with the alignment, weighs differently at another cadence. Not yet pedaled on a real bike, nor run on Windows.
 - **December 24, 2026** — Version 0.13.0. New default buttons for the Kickr Bike Shift, those chosen on the real bike: hop and city map at the front left, bell and view at the rear left, look up and down on the right. Teeth fields removed: the gear is always shown as a position. `game`, `accessories`, `crank` and `map` tests passed on Linux with fake devices, and `ride` except for the second screen. Not yet run on Windows.
+- **December 24, 2026** — Version 0.14.0. London, in the game Boris Bikes, and a page to choose the city, opened by the Desktop shortcut. Settings shared between the cities. Tested on Windows with fake devices: `london` (27 checks) and the second-screen map in London, then `game`, `crank`, `accessories`, `city-map` and `ride-map` in New York. `install_windows.ps1` run in a separate profile: page opened by the shortcut, city changed and back, no address bar over the game. London ran at about 50 frames/s on an RTX 4070 Laptop, New York at 140.
+- **December 24, 2026** — Version 0.14.1. In London, the bike now slows down and stops when the rider stops pedaling. After a real ride there, during which **Open map** once opened a window that stayed blank: the cause was not found. The map window now tries again by itself, from a second server, says what it is doing, and **Open map** starts it again. Tested on Windows with fake devices: `london` (28 checks), the second-screen map in London and `ride-map` in New York. A server that does not answer and an emptied window were simulated on Linux.
 
 ## To do
 
+- London with the real Kickr: a first ride worked. Confirm the slowing down without pedaling, the strength of the brakes and steering, backing up.
+- If the second-screen map stays blank again, note the message shown in the window: it tells whether the library, the map data or the window itself is at fault.
+- London: Zwift Play and power pedals were not tried there, only the Kickr's buttons.
+- Decide whether to add real altitudes to London: the trainer would follow them, but the picture would stay flat.
 - Run the one-line installation on Windows, from an ordinary PowerShell window, once `install.ps1` is on GitHub: first installation, update, then with a copy already loaded from another folder. Only the download and the switch-off of the other copy were tested, on Linux.
 - Pedal with the real power pedals and **Align pedals** set: check that the avatar stays in step, then again after a stop, after pedaling backwards and at another cadence.
 - Connect the real Zwift Play controllers in Chrome: they were asleep during the test. Confirm the paddle direction and the button order.

@@ -7,7 +7,7 @@ $extension=(Resolve-Path "$PSScriptRoot\..\extension").Path
 $profile_dir="$env:LOCALAPPDATA\WattHattan\chrome"
 $chrome=$env:ProgramFiles,${env:ProgramFiles(x86)},$env:LOCALAPPDATA | % { "$_\Google\Chrome\Application\chrome.exe" } | ? { Test-Path $_ } | select -First 1
 if(-not $chrome){ throw 'Google Chrome is missing. Install it from https://www.google.com/chrome/ then try again.' }
-$url='https://bikenyc.netlify.app/'
+$game='https://bikenyc.netlify.app/' # for the last check
 $common="--user-data-dir=`"$profile_dir`" --force_high_performance_gpu --no-first-run --no-default-browser-check"
 $port=9334
 
@@ -65,20 +65,25 @@ for($i=0;$i -lt 40 -and -not (Test-Path $log);$i++){ Start-Sleep -Milliseconds 5
 if(Test-Path $log){ Get-Content $log -Encoding UTF8; Remove-Item $log } else { throw 'no reply from choose_folder.ps1' }
 Start-Sleep 2
 # A copy loaded earlier from another folder would run alongside this one: turn it off.
-$code='(async folder=>{const all=(await chrome.developerPrivate.getExtensionsInfo()).filter(x=>x.name==="WattHattan"),here=x=>x.path?.toLowerCase()===folder.toLowerCase();if(!all.some(here))return "";for(const x of all)if(!here(x)&&x.state==="ENABLED")await chrome.management.setEnabled(x.id,false);return all.filter(here).map(x=>x.name+" "+x.version+" "+x.state).join()})'
+$code='(async folder=>{const all=(await chrome.developerPrivate.getExtensionsInfo()).filter(x=>x.name==="WattHattan"),here=x=>x.path?.toLowerCase()===folder.toLowerCase();if(!all.some(here))return "";for(const x of all)if(!here(x)&&x.state==="ENABLED")await chrome.management.setEnabled(x.id,false);return all.filter(here).map(x=>x.id+" "+x.name+" "+x.version+" "+x.state)[0]})'
 $installed=Eval $tab "$code($(ConvertTo-Json $extension))"
 if(-not $installed){ throw "extension not loaded: $(Eval $tab 'JSON.stringify(window.loadResult)')" }
+$key,$installed=$installed -split ' ',2
 "extension: $installed"
+$url="chrome-extension://$key/cities.html" # page to choose a city; the identifier comes from the folder's path
 Close-Chrome $version.webSocketDebuggerUrl
 
 # Fresh start, as with the shortcut: the extension must still be there.
 $version=Open-Chrome "$common --remote-debugging-port=$port --app=$url"
 $tab=Connect (Page).webSocketDebuggerUrl
+$cities=Eval $tab '(async()=>{for(let i=0;i<20&&document.readyState!=="complete";i++)await new Promise(r=>setTimeout(r,200));return document.querySelectorAll("main a").length})()'
+if($cities -ne 2){ throw 'the page to choose a city does not open' }
+[void](Call $tab 'Page.navigate' @{url=$game}); Start-Sleep 2
 $code='(async()=>{for(let i=0;i<50&&!document.getElementById("watthattan");i++)await new Promise(r=>setTimeout(r,300));const a=await navigator.gpu?.requestAdapter();return `menu: ${!!document.getElementById("watthattan")}, graphics: ${a?.info.vendor}, Bluetooth: ${await navigator.bluetooth?.getAvailability()}`})()'
 Eval $tab $code
 Close-Chrome $version.webSocketDebuggerUrl
 
 $link=(New-Object -ComObject WScript.Shell).CreateShortcut("$([Environment]::GetFolderPath('Desktop'))\WattHattan.lnk")
-$link.TargetPath=$chrome; $link.Arguments="$common --start-maximized --app=$url"; $link.Description='Ride through New York with the Kickr'; $link.Save()
+$link.TargetPath=$chrome; $link.Arguments="$common --start-maximized --app=$url"; $link.Description='Ride through New York or London'; $link.Save()
 "shortcut: " + $link.FullName
 'Done. Open WattHattan from the Desktop.'

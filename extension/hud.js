@@ -42,7 +42,7 @@
     #watthattan-hud .wh-bars i.wh-last { margin-right: .45em; }
     #watthattan-hud .wh-virtual { gap: .1em; }
     #watthattan-hud .wh-virtual i { width: .2em; }
-    #watthattan-hud button { all: unset; position: absolute; top: 60px; right: 14px; width: 1.55em; height: 1.55em; border-radius: 50%; background: #0b0b0ddb; color: #fff; font-size: 1.7em; font-weight: 400; line-height: 1.55em; text-align: center; cursor: pointer; pointer-events: auto; }
+    #watthattan-hud button { all: unset; position: absolute; top: var(--wh-top, 60px); right: 14px; width: 1.55em; height: 1.55em; border-radius: 50%; background: #0b0b0ddb; color: #fff; font-size: 1.7em; font-weight: 400; line-height: 1.55em; text-align: center; cursor: pointer; pointer-events: auto; }
     #watthattan-hud button:hover { background: #33353a; }
     #watthattan-hud button[aria-expanded=true] { background: #fff; color: #0b0b0d; }
     #watthattan-hud button:focus-visible { outline: 3px solid #fccc0a; outline-offset: 2px; }`;
@@ -101,7 +101,7 @@
     for (const type of ['pointerdown', 'pointerup', 'click', 'keydown', 'keyup']) menu.addEventListener(type, (e) => e.stopPropagation());
 
     setInterval(() => {
-      const rider = window.__fw?.ctx?.rider, { state } = W;
+      const { rider } = W.game, { state } = W;
       sign.style.display = rider?.state === 'riding' ? '' : 'none';
       menu.setAttribute('aria-expanded', W.menu.open);
       watts.number.textContent = Math.round(state.watts);

@@ -47,7 +47,7 @@ Distance, elevation gain and time are those of the recorded ride. The time stops
 
 **Units**, in the **⚙** menu, switches between **Kilometers** (km/h, km, meters of elevation gain) and **Miles** (mph, mi, feet of elevation gain). The choice is remembered. Weight stays in kilograms, and the FIT file does not change.
 
-The Kickr Bike reports the gear position, not the number of teeth: `2–13` means chainring 2 and sprocket 13, from easiest to hardest. To see `50×11`, enter the chainring and sprocket teeth in **⚙**, as in the Wahoo app. These fields appear once the bike has reported its gear. Any order and separator will do. If the number of values does not match the bike, the field turns orange and the menu says how many are expected.
+The Kickr Bike reports the gear position, not the number of teeth: `2–13` means chainring 2 and sprocket 13, from easiest to hardest.
 
 ## Other smart trainers
 
@@ -133,9 +133,11 @@ These are the defaults. The brake levers and paddles are fixed, and the four shi
 
 | Kickr button | Press | Long press |
 |---|---|---|
-| Inner or rear, left or right | Steer, harder as it is held | |
-| Front right | Hop | Change view |
-| Front left | Bell | City map, then back |
+| Inner, left or right | Steer, harder as it is held | |
+| Front left | Hop | City map, then back |
+| Rear left | Bell | Change view |
+| Front right | Look up | |
+| Rear right | Look down | |
 | Brakes (fixed) | Brake, harder as they are held | |
 
 | Zwift Play | Press | Long press |

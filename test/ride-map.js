@@ -21,10 +21,9 @@
     watts = 200; await wait(4000); out.fpsWithoutMap = await fps(4);
     // frames recorded on the real bike: full state (large chainring, 3rd sprocket), then the hardest gear
     const gear = () => document.getElementById('watthattan-hud').innerText;
-    gears.emit([7, 0, 1, 2, 2, 13, 0, 0, 0, 0, 0, 0]); await wait(400); out.ok.gearPosition = gear().includes('2–3') && document.querySelector('#watthattan .wh-teeth').style.display === '';
+    gears.emit([7, 0, 1, 2, 2, 13, 0, 0, 0, 0, 0, 0]); await wait(400); out.ok.gearPosition = gear().includes('2–3');
     gears.emit([2, 0, 0x5a, 5]); await wait(300); out.ok.gearBrake = gear().includes('2–3'); // pressing the brake changes nothing
-    Object.assign(W.settings, { rings: '50 34', cogs: '29 26 23 21 19 17 16 15 14 13 12 11 10' });
-    gears.emit([1, 0, 1, 12, 2, 13]); await wait(400); out.ok.gearTeeth = gear().includes('50×10');
+    gears.emit([1, 0, 1, 12, 2, 13]); await wait(400); out.ok.gearHardest = gear().includes('2–13');
     out.ok.menuClosed = document.getElementById('watthattan').style.display === 'none';
     W.menu.toggle(); await wait(400); out.ok.menuOpen = btn('map').getBoundingClientRect().width > 0;
     return 'ready';

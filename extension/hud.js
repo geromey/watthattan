@@ -11,16 +11,9 @@
   const measure = (kind, value, units) => { const [factor, unit] = (UNITS[units] ?? UNITS.km)[kind]; return [(value * factor).toFixed(DIGITS[kind]), unit]; };
   const clock = (s) => [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map((n, i) => (i ? String(n).padStart(2, '0') : n)).join(':').replace(/^0:/, '');
   const slopeColor = (percent) => ['#fff', '#7ddc6f', '#ffd23f', '#ff9130', '#ff4d4d'][[0.5, 3, 6, 9].filter((limit) => percent >= limit).length];
-  const teeth = (text) => (String(text ?? '').match(/\d+/g) ?? []).map(Number);
 
-  // Gear in teeth if the settings match the bike ("50×11"), otherwise as a position ("2–13").
-  function gearText({ front, fronts, rear, rears, virtual, ratio }, { rings, cogs }) {
-    if (virtual) return { text: String(virtual), detail: `ratio ${ratio.toFixed(2)}` };
-    const chainrings = teeth(rings).sort((a, b) => a - b), cassette = teeth(cogs).sort((a, b) => b - a); // easiest to hardest
-    if (chainrings.length !== fronts || cassette.length !== rears) return { text: `${front}–${rear}`, detail: 'gear' };
-    const ring = chainrings[front - 1], cog = cassette[rear - 1];
-    return { text: `${ring}×${cog}`, detail: `ratio ${(ring / cog).toFixed(2)}` };
-  }
+  // The bike's gear as a position ("2–13"), the virtual one as a number with its ratio.
+  const gearText = ({ front, rear, virtual, ratio }) => (virtual ? { text: String(virtual), detail: `ratio ${ratio.toFixed(2)}` } : { text: `${front}–${rear}`, detail: 'gear' });
 
   const STYLE = `
     #watthattan-hud { position: fixed; inset: 0; z-index: 2147483646; pointer-events: none; font: 700 clamp(13px, 1.05vw, 34px)/1 "Helvetica Neue", Helvetica, Arial, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; color: #fff; }
@@ -90,7 +83,7 @@
     const showGear = (g) => {
       gearBox.style.display = g ? '' : 'none';
       if (!g) return;
-      const { text, detail } = gearText(g, W.settings), key = JSON.stringify([g, text]);
+      const { text, detail } = gearText(g), key = JSON.stringify([g, text]);
       if (key === drawn) return;
       drawn = key; gear.number.textContent = text; gear.unit.textContent = detail;
       bars.replaceChildren();

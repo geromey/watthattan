@@ -9,7 +9,7 @@
   const BIKE_KG = 10, GAME_TOP = 11.18; // game speed (m/s) at full trigger, on the flat
   const MAX_LEAD = 2.5; // how far (m/s) the computed speed may lead the game, for example against a wall
 
-  const settings = { weight: 75, climb: 100, simWatts: 150, rings: '', cogs: '', units: 'km', virtual: false, realGear: '34×14', buttons: {} };
+  const settings = { weight: 75, climb: 100, simWatts: 150, units: 'km', virtual: false, realGear: '34×14', buttons: {} };
   try { Object.assign(settings, JSON.parse(localStorage.getItem('watthattan') || '{}')); } catch {}
   const save = () => { try { localStorage.setItem('watthattan', JSON.stringify(settings)); } catch {} };
 

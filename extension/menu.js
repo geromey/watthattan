@@ -31,8 +31,6 @@
     #watthattan .wh-choice button { background: none; min-height: 2em; padding: .3em .8em; }
     #watthattan .wh-choice button[aria-pressed=true] { background: #fff; color: #0b0b0d; }
     #watthattan input[type=text] { all: unset; box-sizing: border-box; width: 4.6em; height: 2.2em; padding: 0 .6em; border: 1px solid #6d7178; border-radius: 4px; background: #1c1e21; color: #fff; text-align: right; cursor: text; }
-    #watthattan .wh-teeth { flex-wrap: wrap; gap: .3em 1em; padding: .35em 0; }
-    #watthattan .wh-teeth input[type=text] { width: 100%; text-align: left; }
     #watthattan .wh-wrong .wh-status { color: #ff9a66; }
     #watthattan .wh-wrong input[type=text] { border-color: #ff6319; }
     #watthattan input::placeholder { color: #9a9ea5; }
@@ -167,18 +165,6 @@
       set(realGear.status, known ? 'Chainring × sprocket in use' : 'Enter two numbers, such as 34×14');
     };
 
-    const teeth = [['Chainring teeth', 'rings', 'fronts', '50 34'], ['Sprocket teeth', 'cogs', 'rears', '11 12 13 …']].map(([label, key, count, example]) => {
-      const { row, status } = line(label, 'wh-teeth');
-      const input = add(row, 'input', { type: 'text', value: settings[key], placeholder: example, ariaLabel: label });
-      input.onchange = () => { settings[key] = input.value.trim(); W.save(); };
-      return () => { // only for a bike that reports its gear; the number of values must match
-        row.style.display = W.state.gear ? '' : 'none';
-        const wanted = W.state.gear?.[count], found = settings[key].match(/\d+/g)?.length ?? 0, wrong = !!wanted && !!found && found !== wanted;
-        row.classList.toggle('wh-wrong', wrong);
-        set(status, wrong ? `The bike has ${wanted}, you entered ${found}` : '');
-      };
-    });
-
     // Second page: one line per button, with what a press and a long press do
     const top = add(page, 'div', { className: 'wh-top' });
     button(top, 'back', '‹ Back', () => show(home));
@@ -215,7 +201,7 @@
       const rider = window.__fw?.ctx?.rider, recording = W.ride.duration > 1;
       if (!rolled && W.pedalling() && W.state.watts > 0 && rider?.speed > 1) { rolled = true; open = false; }
       box.style.display = open ? '' : 'none';
-      for (const update of [...stops, ...teeth, ...keys, updateShifting]) update();
+      for (const update of [...stops, ...keys, updateShifting]) update();
       noTrainer.row.style.display = W.state.mode === 'trainer' ? 'none' : '';
       set(sim, W.state.mode === 'sim' ? 'Stop' : 'Simulate');
       if (recording) saved = false;

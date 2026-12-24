@@ -19,7 +19,7 @@
     { key: 'play', name: 'Zwift Play', buttons: { 'L.up': 'Up', 'L.down': 'Down', 'L.left': 'Left', 'L.right': 'Right', 'L.side': 'Left side', 'R.Y': 'Y', 'R.Z': 'Z', 'R.A': 'A', 'R.B': 'B', 'R.side': 'Right side' } },
   ];
   const DEFAULTS = { // [press, long press]
-    1: ['bell', 'map'], 2: ['left', 'none'], 5: ['left', 'none'], 8: ['hop', 'view'], 7: ['right', 'none'], 11: ['right', 'none'],
+    1: ['hop', 'map'], 2: ['bell', 'view'], 5: ['left', 'none'], 8: ['lookUp', 'none'], 7: ['lookDown', 'none'], 11: ['right', 'none'],
     'L.up': ['gearUp', 'lookUp'], 'L.down': ['gearDown', 'lookDown'], 'L.left': ['left', 'none'], 'L.right': ['right', 'none'], 'L.side': ['bell', 'none'],
     'R.Y': ['view', 'none'], 'R.Z': ['bell', 'none'], 'R.A': ['hop', 'none'], 'R.B': ['map', 'none'], 'R.side': ['hop', 'none'],
   };

@@ -26,13 +26,14 @@
   const turn = async (press, release) => { const yaw = rd.yaw; keys.emit(press); await wait(600); const text = box.innerText, axis = pad().axes[0]; keys.emit(release); await wait(100); return { deg: +(Math.atan2(Math.sin(rd.yaw - yaw), Math.cos(rd.yaw - yaw)) * 57.3).toFixed(1), axis, after: pad().axes[0], text }; };
   const L = await turn([0x20, 0, 0x81], [0x20, 0, 0x01]); await wait(400); const R = await turn([0, 8, 0x81], [0, 8, 0x01]);
   out.turns = [L.deg, R.deg]; out.ok.left = L.axis === -1 && L.after === 0 && L.deg < -3 && L.text.includes('· inner left'); out.ok.right = R.axis === 1 && R.after === 0 && R.deg > 3;
-  await wait(400); const L2 = await turn([4, 0, 0x81], [4, 0, 1]); await wait(400); const R2 = await turn([0x80, 0, 0x81], [0x80, 0, 1]);
-  out.rearTurns = [L2.deg, R2.deg]; out.ok.rearLeft = L2.axis === -1 && L2.deg < -3; out.ok.rearRight = R2.axis === 1 && R2.deg > 3;
+  const look = async (press, release) => { keys.emit(press); await wait(600); const axis = pad().axes[3]; keys.emit(release); await wait(100); return [axis, pad().axes[3]]; };
+  await wait(400); out.looks = [await look([0, 1, 0x81], [0, 1, 1]), await look([0x80, 0, 0x81], [0x80, 0, 1])];
+  out.ok.lookUp = out.looks[0][0] < -0.4 && out.looks[0][1] === 0; out.ok.lookDown = out.looks[1][0] > 0.4 && out.looks[1][1] === 0;
   const bus = window.__fw.ctx.bus, seen = []; for (const e of ['trick', 'bell', 'view']) bus.on(e, (d) => seen.push(e === 'trick' ? d.trick : e));
   const press = async (id, ms) => { seen.length = 0; keys.emit([id & 255, id >> 8, 0x81]); await wait(ms); keys.emit([id & 255, id >> 8, 1]); await wait(700); return [...seen]; };
-  const FL = 2, FR = 0x100; await wait(500);
-  out.presses = { hopShort: await press(FR, 150), viewLong: await press(FR, 800), viewBack: await press(FR, 800), bellShort: await press(FL, 150) };
-  out.ok.hop = out.presses.hopShort.includes('hop'); out.ok.view = out.presses.viewLong.includes('view') && !out.presses.viewLong.includes('hop'); out.ok.bell = out.presses.bellShort.includes('bell');
+  const FL = 2, RL = 4; await wait(500);
+  out.presses = { hopShort: await press(FL, 150), viewLong: await press(RL, 800), viewBack: await press(RL, 800), bellShort: await press(RL, 150) };
+  out.ok.hop = out.presses.hopShort.includes('hop'); out.ok.view = out.presses.viewLong.includes('view') && !out.presses.viewLong.includes('bell'); out.ok.bell = out.presses.bellShort.includes('bell');
   for (const [n, id] of [['leftBrake', 1], ['rightBrake', 0x40]]) { window.__fw.ctx.bus.send('jump', { ...start }); await wait(4000); const v = kmh(); keys.emit([id, 0, 0x81]); await wait(900); const w = kmh(); keys.emit([id, 0, 0x01]); out[n] = [v, w]; out.ok[n] = v > 5 && w < v * 0.6 && pad().buttons[6].value === 0; }
   keys.emit([0xff, 0x0f, 0x81, 1, 1, 0, 0, 3, 1, 1, 1, 0, 0, 0x83]); out.ok.fullState = pad().buttons[6].value > 0 && pad().axes[0] > 0; keys.emit([0xff, 0x0f, 1, 1, 1, 0, 0, 3, 1, 1, 1, 0, 0, 3]);
   window.__fw.ctx.bus.send('jump', { x: 2200.21, z: -8470.72, yaw: 2.07 }); await wait(9000);
@@ -42,12 +43,12 @@
   clearInterval(beat); await wait(4000); out.ok.silent = K.state.watts === 0 && K.state.trigger === 0;
   dev.dispatchEvent(new Event('gattserverdisconnected')); await wait(400); out.ok.disconnect = K.state.mode === 'off'; out.menu = box.innerText;
   // plain FTMS trainer, without Wahoo's channel: resistance works, no gear anywhere, no warning
-  const teeth = () => [...box.querySelectorAll('.wh-teeth')].filter((row) => row.style.display !== 'none').length, gearShown = () => document.querySelector('#watthattan-hud .wh-bars').parentElement.style.display !== 'none';
+  const gearShown = () => document.querySelector('#watthattan-hud .wh-bars').parentElement.style.display !== 'none';
   const plain = new EventTarget(); plain.name = 'TRAINER TEST'; writes.length = 0;
   plain.gatt = { connect: async () => ({ getPrimaryService: async (id) => { if (id !== 0x1826) throw new Error('no such service'); return { getCharacteristic: async (c) => (c === 0x2ad2 ? data : ctl) }; } }) };
   navigator.bluetooth.requestDevice = async () => plain; btn('trainer').click(); await wait(1500);
-  out.plain = { message: K.state.message, dot: box.querySelector('.wh-stop').dataset.state, commands: writes.map((b) => b[0]), teeth: teeth(), gear: gearShown() };
-  out.ok.plainTrainer = out.plain.message === 'TRAINER TEST' && out.plain.dot === 'on' && out.plain.commands.includes(0x11) && !out.plain.teeth && !out.plain.gear;
+  out.plain = { message: K.state.message, dot: box.querySelector('.wh-stop').dataset.state, commands: writes.map((b) => b[0]), gear: gearShown() };
+  out.ok.plainTrainer = out.plain.message === 'TRAINER TEST' && out.plain.dot === 'on' && out.plain.commands.includes(0x11) && !out.plain.gear;
   // virtual shifting: the switch, then Up and Down of a Zwift Play, change the slope sent; the trainer's own air drag is turned off
   const commands = () => writes.filter((b) => b[0] === 0x11), last = () => { const b = commands().at(-1); return { slope: new DataView(new Uint8Array(b).buffer).getInt16(3, true) / 100, air: b[6] }; };
   const tap = async (id, times) => { for (let i = 0; i < times; i++) { K.press(id); await wait(60); K.release(id); await wait(60); } }, gearNumber = () => document.querySelector('#watthattan-hud .wh-bars').parentElement.innerText.trim().split(/\s/)[0];

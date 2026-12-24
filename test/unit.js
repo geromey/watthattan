@@ -41,12 +41,8 @@ for (const [lat, lon, x, z] of [[40.7233, -74.0003, 0, 0], [40.7579, -73.9855, 1
   assert(Math.abs(a - lat) < 2e-8 && Math.abs(b - lon) < 2e-8, `${a}, ${b} instead of ${lat}, ${lon}`);
 }
 
-// Gear: in teeth if the settings match the bike, in any order
-const hardest = { front: 2, fronts: 2, rear: 3, rears: 3 };
-assert.equal(__watthattan.gearText(hardest, { rings: '50/34', cogs: '11 13 15' }).text, '50×11');
-assert.equal(__watthattan.gearText({ ...hardest, front: 1, rear: 1 }, { rings: '34, 50', cogs: '15-13-11' }).text, '34×15');
-assert.equal(__watthattan.gearText(hardest, { rings: '50', cogs: '' }).text, '2–3');
-assert.equal(__watthattan.gearText(hardest, { rings: '50/34', cogs: '11 13 15' }).detail, 'ratio 4.55');
+// Gear: the position on the bike
+assert.deepEqual(__watthattan.gearText({ front: 2, fronts: 2, rear: 13, rears: 13 }), { text: '2–13', detail: 'gear' });
 
 // Units: kilometers by default, miles on request, always with a decimal point
 const shown = (units) => [['speed', 10], ['distance', 16093.44], ['ascent', 100]].map(([kind, value]) => __watthattan.measure(kind, value, units).join(' '));
@@ -69,11 +65,11 @@ W.press('L.up'); wait(700); W.buttons.longPresses(); assert.equal(W.buttons.leve
 assert.equal(W.gears.current.virtual, 13, 'a long press does not shift'); assert.equal(W.buttons.level('lookUp', 0.5, 1), 0);
 W.press('L.up'); W.release('L.up', true); assert.equal(W.gears.current.virtual, 13, 'a lost controller does not shift');
 for (let i = 0; i < 30; i++) hold('L.down', 50); assert.equal(W.gears.current.virtual, 1); for (let i = 0; i < 30; i++) hold('L.up', 50); assert.equal(W.gears.current.virtual, 24);
-assert.equal(W.gearText(W.gears.current, W.settings).detail, 'ratio 5.49');
+assert.equal(W.gearText(W.gears.current).detail, 'ratio 5.49');
 W.press('R.A'); assert(W.buttons.pulsing(0)); W.release('R.A'); W.buttons.set('R.A', ['bell', 'none']); W.press('R.A'); assert(W.buttons.pulsing(13)); W.release('R.A');
 W.press(1); assert.deepEqual(W.buttons.pressed, ['front left']); W.press(6); assert(W.buttons.level('brake', 0.2, 0.6) >= 0.2); W.buttons.dropBike(); assert.deepEqual(W.buttons.pressed, []);
 W.buttons.reset(W.buttons.DEVICES[1]); assert.deepEqual(W.buttons.binding('R.A'), ['hop', 'none']); assert.deepEqual(W.buttons.binding(3), ['none', 'none']);
-W.settings.buttons = { 1: ['gone', 'view'] }; assert.deepEqual(W.buttons.binding(1), ['bell', 'view'], 'an unknown action falls back to the default');
+W.settings.buttons = { 1: ['gone', 'view'] }; assert.deepEqual(W.buttons.binding(1), ['hop', 'view'], 'an unknown action falls back to the default');
 assert(W.buttons.DEVICES.every((d) => Object.keys(d.buttons).every((id) => W.buttons.DEFAULTS[id]))); assert(![3, 4, 9, 10].some((bit) => bit in W.buttons.DEVICES[0].buttons));
 W.trainer.hasGears = true; assert.equal(W.gears.active, false, 'never with a bike that has gears');
 

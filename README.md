@@ -18,6 +18,28 @@ Ride through Manhattan on a real indoor bike. WattHattan is a Chrome extension t
 
 Personal project. The game belongs to its author, Anmol Tukrel: it is neither copied nor redistributed here.
 
+## Installing on Windows
+
+You need [Google Chrome](https://www.google.com/chrome/) and a Bluetooth adapter.
+
+1. Open the Start menu, type `PowerShell` and press Enter.
+2. Paste this line and press Enter:
+
+   ```powershell
+   irm https://raw.githubusercontent.com/geromey/watthattan/main/install.ps1 | iex
+   ```
+
+3. Leave the mouse and keyboard alone while a Chrome window opens and closes twice. A **WattHattan** shortcut then appears on the Desktop.
+
+**To update**, close WattHattan and run the same line again. Your settings are kept.
+
+The script downloads the project to `%LOCALAPPDATA%\WattHattan` and loads it into a dedicated Chrome, which uses the fast graphics card. Your usual Chrome is not changed.
+
+### Other ways
+
+- From a copy of the project: `powershell -ExecutionPolicy Bypass -File tools\install_windows.ps1`. Chrome then reads the files from that folder: do not move it. After changing the files, close and reopen WattHattan.
+- By hand, in your usual Chrome: in `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and choose the `extension` folder. Then open <https://bikenyc.netlify.app/>.
+
 ## Riding
 
 1. Close Zwift and the Wahoo app, which can hold on to the connection.
@@ -155,20 +177,6 @@ These are the defaults. The brake levers and paddles are fixed, and the four shi
 
 The keyboard still works: `E` to park or pick up a bike, `A`/`D` to steer (`Q`/`D` on an AZERTY keyboard) and `S` to brake. A standard gamepad is supported too (not tested).
 
-## Installing on Windows
-
-You need Google Chrome and a Bluetooth adapter. Copy the folder to the PC, then run in PowerShell:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File tools\install_windows.ps1
-```
-
-The script creates a dedicated Chrome (`%LOCALAPPDATA%\WattHattan\chrome`), loads the extension into it, requests the fast graphics card and adds a Desktop shortcut. Your usual Chrome is not changed. A folder selection dialog opens and fills itself in.
-
-Manual installation: in `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and choose the `extension` folder.
-
-After changing the files, close and reopen WattHattan.
-
 ## Limitations
 
 - The game's speed tops out at about 40 km/h (25 mph) on the flat.
@@ -193,7 +201,8 @@ After changing the files, close and reopen WattHattan.
 | `extension/map.js` | Second-screen map |
 | `extension/ride.js`, `extension/fit.js` | Ride recording and FIT file |
 | `extension/geo.js` | Game position to latitude and longitude |
-| `tools/install_windows.ps1` | Windows installation |
+| `install.ps1` | One-line installation and update: downloads the project, then runs the script below |
+| `tools/install_windows.ps1` | Windows installation from a copy of the project |
 | `tools/kickr_ble.py`, `tools/kickr_wifi.py` | Listening to the Kickr from Linux |
 | `test/` | Tests that run in the game page, and tools for an isolated Chrome on Windows |
 | [docs/kickr-bike-shift.md](docs/kickr-bike-shift.md) | Bike protocol and buttons |

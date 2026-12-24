@@ -5,13 +5,18 @@ $ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'
 [Console]::OutputEncoding=[Text.Encoding]::UTF8
 $extension=(Resolve-Path "$PSScriptRoot\..\extension").Path
 $profile_dir="$env:LOCALAPPDATA\WattHattan\chrome"
-$chrome='C:\Program Files\Google\Chrome\Application\chrome.exe'
+$chrome=$env:ProgramFiles,${env:ProgramFiles(x86)},$env:LOCALAPPDATA | % { "$_\Google\Chrome\Application\chrome.exe" } | ? { Test-Path $_ } | select -First 1
+if(-not $chrome){ throw 'Google Chrome is missing. Install it from https://www.google.com/chrome/ then try again.' }
 $url='https://bikenyc.netlify.app/'
 $common="--user-data-dir=`"$profile_dir`" --force_high_performance_gpu --no-first-run --no-default-browser-check"
 $port=9334
 
 function Mine { Get-CimInstance Win32_Process -Filter "Name='chrome.exe'" | ? { $_.CommandLine -like "*$profile_dir*" } }
-function Start-OnDesktop($program,$arguments){ # scheduled task: opens the window on the desktop even from SSH
+$admin=([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+$direct=(Get-Process -Id $PID).SessionId -ne 0 -and -not $admin # ordinary PowerShell window
+function Start-OnDesktop($program,$arguments){
+  if($direct){ Start-Process $program $arguments; Start-Sleep 3; return }
+  # Scheduled task: opens the window on the desktop even from SSH, and without administrator rights.
   $p=New-ScheduledTaskPrincipal -UserId "$env:COMPUTERNAME\$env:USERNAME" -LogonType Interactive -RunLevel Limited
   Register-ScheduledTask -TaskName 'watthattan-install' -Action (New-ScheduledTaskAction -Execute $program -Argument $arguments) -Principal $p -Force | Out-Null
   try { Start-ScheduledTask -TaskName 'watthattan-install'; Start-Sleep 3 } finally { Unregister-ScheduledTask -TaskName 'watthattan-install' -Confirm:$false }
@@ -47,6 +52,7 @@ function Eval($ws,$code){
 }
 
 if(Mine){ throw 'Close the WattHattan window first.' }
+'Setting up. A Chrome window opens and closes twice: leave the mouse and keyboard alone until the end.'
 $version=Open-Chrome "$common --remote-debugging-port=$port"
 $tab=Connect (Invoke-RestMethod -Method Put "http://127.0.0.1:$port/json/new?chrome://extensions/").webSocketDebuggerUrl
 Start-Sleep 2
@@ -58,8 +64,9 @@ Start-OnDesktop 'powershell.exe' "-NoProfile -WindowStyle Hidden -ExecutionPolic
 for($i=0;$i -lt 40 -and -not (Test-Path $log);$i++){ Start-Sleep -Milliseconds 500 }
 if(Test-Path $log){ Get-Content $log -Encoding UTF8; Remove-Item $log } else { throw 'no reply from choose_folder.ps1' }
 Start-Sleep 2
-$list='chrome.developerPrivate.getExtensionsInfo().then(l=>l.filter(x=>x.name==="WattHattan").map(x=>x.name+" "+x.version+" "+x.state).join())'
-$installed=Eval $tab $list
+# A copy loaded earlier from another folder would run alongside this one: turn it off.
+$code='(async folder=>{const all=(await chrome.developerPrivate.getExtensionsInfo()).filter(x=>x.name==="WattHattan"),here=x=>x.path?.toLowerCase()===folder.toLowerCase();if(!all.some(here))return "";for(const x of all)if(!here(x)&&x.state==="ENABLED")await chrome.management.setEnabled(x.id,false);return all.filter(here).map(x=>x.name+" "+x.version+" "+x.state).join()})'
+$installed=Eval $tab "$code($(ConvertTo-Json $extension))"
 if(-not $installed){ throw "extension not loaded: $(Eval $tab 'JSON.stringify(window.loadResult)')" }
 "extension: $installed"
 Close-Chrome $version.webSocketDebuggerUrl
@@ -74,3 +81,4 @@ Close-Chrome $version.webSocketDebuggerUrl
 $link=(New-Object -ComObject WScript.Shell).CreateShortcut("$([Environment]::GetFolderPath('Desktop'))\WattHattan.lnk")
 $link.TargetPath=$chrome; $link.Arguments="$common --start-maximized --app=$url"; $link.Description='Ride through New York with the Kickr'; $link.Save()
 "shortcut: " + $link.FullName
+'Done. Open WattHattan from the Desktop.'

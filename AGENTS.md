@@ -38,6 +38,8 @@ For the city map, open the address without `?ride=1`, which disables it, then ru
 
 `Extensions.loadUnpacked` (DevTools protocol) loads the extension only until Chrome closes. The installer therefore goes through the `chrome://extensions` page.
 
+`install.ps1` is run straight from the `main` branch on GitHub: anything pushed there reaches users at their next installation or update. Keep it in ASCII without a byte order mark, otherwise `iex` fails.
+
 ## Done
 
 - **December 23, 2026** — Version 0.4.0. Watts, slope, steering, brakes, hop, view, bell and city map tested in the game with a fake Kickr. Real Kickr connected in Chrome on Windows: data received and slope accepted. Dedicated installation checked after restarting Chrome.
@@ -53,6 +55,7 @@ For the city map, open the address without `?ride=1`, which disables it, then ru
 
 ## To do
 
+- Run the one-line installation on Windows, from an ordinary PowerShell window, once `install.ps1` is on GitHub: first installation, update, then with a copy already loaded from another folder. Only the download and the switch-off of the other copy were tested, on Linux.
 - Pedal with the real power pedals and **Align pedals** set: check that the avatar stays in step, then again after a stop, after pedaling backwards and at another cadence.
 - Connect the real Zwift Play controllers in Chrome: they were asleep during the test. Confirm the paddle direction and the button order.
 - Connect a real FTMS trainer other than the Kickr Bike Shift: check watts, cadence and resistance. Try virtual shifting on it: feel of each gear, and whether the trainer accepts an air drag of 0.

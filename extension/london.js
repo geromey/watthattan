@@ -4,7 +4,8 @@
   'use strict';
   const LAT = 51.508, LON = -0.1281, NORTH = 111260, EAST = 111320 * Math.cos((LAT * Math.PI) / 180); // game origin, then meters per degree
   const BRAKING = 7.6, REVERSE = 1.5; // m/s2 at full brake, as in the game; seconds of braking at a standstill before backing up
-  const COASTING = 0.15; // m/s2 lost without pedaling, on top of air and tires: a heavy city bike
+  // m/s2 lost without pedaling, on top of air and tires: a heavy city bike. More below 2 m/s, to stop instead of creeping.
+  const coasting = (speed) => 0.3 + Math.max(0, 1 - speed / 2);
   const LOOK = 1.5, PADS = [[0, 'hop'], [3, 'view'], [13, 'bell']]; // rad/s; gamepad button -> action of the game
   const clamp = (v, low, high) => Math.max(low, Math.min(high, v));
 
@@ -43,7 +44,7 @@
       }
       // Slowed down since the last frame by a car, a passer-by or a new place: start again from there.
       if (left !== null && this.v < left - 0.01) s.speed = clamp(this.v, 0, s.speed);
-      s.speed = Math.max(0, s.speed - (BRAKING * braking + (s.watts > 0 ? 0 : COASTING)) * dt);
+      s.speed = Math.max(0, s.speed - (BRAKING * braking + (s.watts > 0 ? 0 : coasting(s.speed))) * dt);
       stopped = braking > 0.05 && s.speed < 0.1 ? stopped + dt : 0;
       if (stopped > REVERSE) { mine.brake = true; mine.brakeHeld = stopped; } // the game backs up, to get away from a wall
       const free = this.v >= 0 && !mine.brake; // otherwise the game finishes bouncing or backing up

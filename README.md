@@ -194,7 +194,6 @@ Another trainer, pedals or controller? [CONTRIBUTING.md](CONTRIBUTING.md) explai
 - The extension depends on the internals of both games. An update of either can break it.
 - The game is demanding. On an Intel UHD chip, it lost its graphics after several reloads. This is why the shortcut requests the fast graphics card.
 - Tested with a single bike, the Kickr Bike Shift, on Windows 11 and Chrome 159. Other FTMS trainers should provide watts and slope, without the buttons.
-- London has only been tried with a simulated trainer.
 - A full pedaled ride and an upload to Strava have yet to be done.
 - The map loads [MapLibre](https://maplibre.org/) (BSD license) from jsDelivr, or from unpkg if jsDelivr does not answer, and its data from [OpenFreeMap](https://openfreemap.org/). These services therefore see the IP address and the area displayed.
 

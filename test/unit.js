@@ -130,11 +130,19 @@ assert(__watthattan.ride.hasLast && !store.has('watthattan-derniere'), 'a ride s
 }
 
 // London: origin, then the street the game picks for Elizabeth Tower
-load('london.js');
+const timer = global.setInterval; let attach, frame60;
+global.setInterval = (f) => { attach = f; }; global.requestAnimationFrame = (f) => { frame60 = f; }; load('london.js'); global.setInterval = timer;
 {
   const [a, b] = __watthattan.toLatLon(0, 0), [c, d] = __watthattan.toLatLon(244.48812, 785.57476);
   assert(Math.abs(a - 51.508) + Math.abs(b + 0.1281) < 1e-9); assert(Math.abs(c - 51.5007) < 4e-4 && Math.abs(d + 0.1246) < 4e-4);
   assert.equal(__watthattan.game.rider, undefined);
+  // Without pedaling, on a fake bike at 60 frames per second: a gentle slowdown, then a stop without creeping
+  const bike = { v: 0, crank: 0, update() {}, feel: { update() {} } }, buttons = Array.from({ length: 17 }, () => ({ value: 0, pressed: false }));
+  global.LDN = { bike, I: {}, mode: 'ride', act() {} }; Object.defineProperty(global, 'navigator', { configurable: true, value: { getGamepads: () => [{ buttons, axes: [0, 0, 0, 0] }] } });
+  const L = __watthattan; Object.assign(L, { pedalling: () => true, state: { watts: 0, speed: 0 } }); attach(); assert(frame60, 'attached to the game'); frame60(now + 16);
+  const coast = (kmh, watts = 0) => { let t = 0; L.state.watts = watts; bike.v = L.state.speed = kmh / 3.6; bike.update(0, { steer: 0 }); for (; t < 30 && bike.v > 0; t += 1 / 60) { const v = L.state.speed; L.state.speed = Math.max(0, v - ((0.24 * v * v) / 85 + 9.81 * 0.005) / 60); bike.update(1 / 60, { steer: 0 }); } return t; };
+  const stops = [20, 3].map((kmh) => coast(kmh)); assert(stops[0] > 9 && stops[0] < 15, `${stops[0]} s from 20 km/h`); assert(stops[1] > 0.4 && stops[1] < 1.2, `${stops[1]} s from 3 km/h`);
+  assert(coast(3, 100) > 10, 'nothing more is lost while pedaling');
 }
 console.log('ok', name, file.length, 'bytes');
 process.exit(0); // legs.js keeps waiting for the city

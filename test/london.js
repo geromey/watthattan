@@ -43,9 +43,9 @@
   const view = b.view; await press(2, 800); await wait(100); ok.view = b.view !== view && !acts.length; await press(2, 800); await wait(100); ok.viewBack = b.view === view;
   await press(2, 100); await wait(200); ok.bell = acts.length === 1; delete L.sound.bell; if (L.sound.bell !== bell) L.sound.bell = bell;
 
-  // coasting without watts slows down gently, down to a full stop; brakes: harder as they are held
-  await start(6); watts = 0; rpm = 0; await until(() => W.state.watts === 0, 2); const c = b.v; await wait(1500); out.coasting = [+c.toFixed(2), +b.v.toFixed(2)]; ok.coasting = c - b.v > 0.3 && c - b.v < 0.7;
-  await start(2); const slow = performance.now(); ok.stops = await until(() => b.v === 0, 14); out.stop = +((performance.now() - slow) / 1000).toFixed(1); ok.stops &&= out.stop > 6;
+  // coasting without watts slows down gently, then stops without creeping; brakes: harder as they are held
+  await start(6); watts = 0; rpm = 0; await until(() => W.state.watts === 0, 2); const c = b.v; await wait(1500); out.coasting = [+c.toFixed(2), +b.v.toFixed(2)]; ok.coasting = c - b.v > 0.4 && c - b.v < 1;
+  await start(0.83); const slow = performance.now(); ok.stops = await until(() => b.v === 0, 5); out.stop = +((performance.now() - slow) / 1000).toFixed(1); ok.stops &&= out.stop > 0.4 && out.stop < 1.5; // from 3 km/h
   await start(6); send(0, true); await wait(250); const soft = b.v; await wait(1000); const hard = b.v; send(0, false); out.brake = [+soft.toFixed(2), +hard.toFixed(2)]; ok.brake = soft < 5.9 && soft > 3 && hard < 0.3 && hard >= 0;
   send(6, true); await wait(2600); const back = b.v; send(6, false); await wait(900); out.reverse = [+back.toFixed(2), +b.v.toFixed(2)]; ok.reverse = back < -0.5 && Math.abs(b.v) < 0.05;
   // a car stops the bike: it must not get its speed back without pedaling

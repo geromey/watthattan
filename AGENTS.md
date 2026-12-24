@@ -48,13 +48,10 @@ For the city map, open the address without `?ride=1`, which disables it, then ru
 
 ## To do
 
-- London with the real Kickr: a first ride worked. Confirm the slowing down without pedaling, the strength of the brakes and steering, backing up.
+- London with the real Kickr: a first ride worked. Confirm the new slowing down without pedaling (0.14.2), the strength of the brakes and steering, backing up.
 - If the second-screen map stays blank again, note the message shown in the window: it tells whether the library, the map data or the window itself is at fault.
-- London: Zwift Play and power pedals were not tried there, only the Kickr's buttons.
 - Decide whether to add real altitudes to London: the trainer would follow them, but the picture would stay flat.
 - One-line installation on Windows, with a copy already loaded from another folder: check that the other copy is switched off. Only tested on Linux.
-- Pedal with the real power pedals and **Align pedals** set: check that the avatar stays in step, then again after a stop, after pedaling backwards and at another cadence.
-- Connect the real Zwift Play controllers in Chrome: they were asleep during the test. Confirm the paddle direction and the button order.
 - Connect a real FTMS trainer other than the Kickr Bike Shift: check watts, cadence and resistance. Try virtual shifting on it: feel of each gear, and whether the trainer accepts an air drag of 0.
 - Pedal with the real power pedals: compare watts and cadence with the bike.
 - First pedaled ride: check watts, cadence, resistance on hills, steering and braking strength.

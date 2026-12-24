@@ -16,7 +16,7 @@ Example: `23 00 84 00 5e 88 01 72 d8`
 | `88 01` | 392 crank revolutions since power-on |
 | `72 d8` | Time of the last revolution, in 1/1024 s |
 
-The time of the last revolution marks one crank angle per turn, which the extension uses to place the avatar's feet. The angle itself is not sent, hence the **Align pedals** button. Not checked yet on the real pedals: that a turn is always counted at the same angle, including after pedaling backwards. According to [Favero](https://cycling.favero.com/en/faq), the angles of its pedaling analysis are only sent over ANT+, which a web page cannot receive.
+The time of the last revolution marks one crank angle per turn, which the extension uses to place the avatar's feet. The angle itself is not sent, hence the **Align pedals** button. On the real pedals, the avatar stayed in step with the rider once aligned. According to [Favero](https://cycling.favero.com/en/faq), the angles of its pedaling analysis are only sent over ANT+, which a web page cannot receive.
 
 On this pair, only the left pedal advertises service `1818`, so the extension connects to that one. The Kickr Bike also advertises this service: the extension keeps it out of the list.
 
@@ -50,7 +50,7 @@ Example: `07 08 01 10 01 18 01 20 01 28 01 30 01 38 01 40 c8 01 48 00` = left co
 | 7 | Power | Power |
 | 8 | Paddle, from -100 to 100 | Paddle, from -100 to 100 |
 
-The paddle is a signed integer in zigzag encoding: `c7 01` = -100, `c8 01` = 100. The values -100 on the right and +100 on the left were recorded. According to the [zwiftplay](https://github.com/ajchellew/zwiftplay) project, they correspond to braking, and the opposite values to steering. This direction and the button order come from that project and remain to be confirmed on the real controllers.
+The paddle is a signed integer in zigzag encoding: `c7 01` = -100, `c8 01` = 100. The values -100 on the right and +100 on the left were recorded. According to the [zwiftplay](https://github.com/ajchellew/zwiftplay) project, they correspond to braking, and the opposite values to steering. This direction and the button order come from that project and were confirmed on the real controllers.
 
 Other types recorded, ignored by the extension: `15` (keep-alive), `19` (battery, most likely), `2a` (status).
 

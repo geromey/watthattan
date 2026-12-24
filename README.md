@@ -231,4 +231,5 @@ Another trainer, pedals or controller? [CONTRIBUTING.md](CONTRIBUTING.md) explai
 | `tools/capture.html` | Records what a Bluetooth device sends, in Chrome |
 | [docs/setups](docs/setups) | Devices tried, one sheet each |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How to add a device |
-| [AGENTS.md](AGENTS.md) | Development guidelines and project status |
+| [AGENTS.md](AGENTS.md) | Development guidelines and what remains to be done |
+| [CHANGELOG.md](CHANGELOG.md) | Versions and how each was tested |

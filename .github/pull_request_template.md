@@ -13,4 +13,4 @@
 - [ ] Every decoded value comes from a frame recorded on the device
 - [ ] `node test/unit.js` passes
 - [ ] No Bluetooth address, serial number, name or personal path
-- [ ] The version number and the lists in `AGENTS.md` are unchanged
+- [ ] The version number, `CHANGELOG.md` and **To do** in `AGENTS.md` are unchanged

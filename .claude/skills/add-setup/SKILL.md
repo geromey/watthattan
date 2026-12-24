@@ -53,6 +53,6 @@ Remove what identifies the rider: Bluetooth addresses, serial numbers (often at 
 
 ## 6. Pull request
 
-Do not change the version in `extension/manifest.json`, nor **Done** and **To do** in `AGENTS.md`: the maintainer does it when merging.
+Do not change the version in `extension/manifest.json`, nor `CHANGELOG.md`, nor **To do** in `AGENTS.md`: the maintainer does it when merging.
 
 Show the rider the diff and the text of the pull request. Once they agree, commit, push to their fork and open it with `gh`, following `.github/pull_request_template.md`. If `gh` is missing, give them the steps on the GitHub site.

@@ -35,7 +35,7 @@ With another coding agent, ask it to follow [.claude/skills/add-setup/SKILL.md](
 - **Stay safe.** The extension changes the resistance of a bike with someone on it. Test slopes between 0 and 2%, and return to 0%.
 - **Never guess a signal.** Every decoded value comes from a frame recorded on the device, kept in the documentation and in `test/unit.js`.
 - **Say what was really tried.** Checked on the device, checked with a fake one and not tried are three different things.
-- **One device per pull request.** Leave the version number, and **Done** and **To do** in `AGENTS.md`, to the maintainer.
+- **One device per pull request.** Leave the version number, `CHANGELOG.md` and **To do** in `AGENTS.md` to the maintainer.
 - **Do not break the others.** `node test/unit.js` must pass; GitHub runs it on each pull request. It needs Node.js and nothing else.
 - **Keep private data out:** Bluetooth addresses, serial numbers, names, personal paths.
 - **Your contribution is published under the [MIT license](LICENSE)**, like the rest of the project.
